@@ -1,0 +1,57 @@
+name: Build citizen survey site
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - index.html
+      - scripts/build_site.py
+      - .github/workflows/build-site.yml
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - scripts/build_site.py
+      - .github/workflows/build-site.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: scb-data
+          run-id: 47117588182
+          github-token: ${{ github.token }}
+          path: data
+      - run: python scripts/build_site.py
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          c=json.loads(Path('site-data/catalog.json').read_text())
+          assert len(c['questions'])==112
+          assert '2580' in c['regions']
+          assert all(Path('site-data',p).is_file() for q in c['questions'].values() for p in q['files'].values())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citizen-survey-site
+          path: |
+            index.html
+            site-data/
+      - name: Publish web data
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site-data
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish validated SCB web data"
+            git push
+          fi
