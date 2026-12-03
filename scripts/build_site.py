@@ -13,6 +13,7 @@ def main():
     tables={r["v2_id"]:r["source"]["text"] for r in inventory}
     catalog={"tables":tables,"questions":{},"regions":{},"backgrounds":{},"measures":{},"years":sorted(set(e["year"] for e in manifest))}
     summary=collections.defaultdict(list)
+    audit=collections.defaultdict(collections.Counter)
     for e in manifest:
         ds=load(root/e["path"]); dims=ds["id"]; sizes=ds["size"]
         axes={d:codes(ds["dimension"][d]) for d in dims}
@@ -20,7 +21,7 @@ def main():
         for d,k in (("Region","regions"),("MedBakgrund","backgrounds"),("ContentsCode","measures")):
             catalog[k].update(ds["dimension"][d]["category"]["label"])
         key=e["table"]+":"+e["question"]
-        catalog["questions"][key]={"table":e["table"],"label":ds["dimension"][q]["category"]["label"][e["question"]]}
+        catalog["questions"].setdefault(key,{"table":e["table"],"label":ds["dimension"][q]["category"]["label"][e["question"]]})
         # Canonical region x background x measure layout; preserve original null and status.
         strides={d:math.prod(sizes[i+1:]) for i,d in enumerate(dims)}
         values=ds["value"]; status=ds.get("status",{})
@@ -33,9 +34,36 @@ def main():
                     vals.append(at(values,i)); sts.append(at(status,i))
             if any(v is not None for v in vals):
                 rows[r]={"v":vals,"s":sts}
+        # Only infer complements after checking paired published values for this question/year.
+        labels=ds["dimension"]["ContentsCode"]["category"]["label"]
+        def norm(t): return " ".join(t.casefold().split())
+        hi=next((i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel höga betyg") and "osäkerhetstal" not in norm(labels[m])),None)
+        lo=next((i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel låga betyg") and "osäkerhetstal" not in norm(labels[m])),None)
+        width=len(axes["ContentsCode"])
+        pairs=[]
+        if hi is not None and lo is not None:
+            for row in rows.values():
+                for j in range(0,len(row["v"]),width):
+                    a,b=row["v"][j+hi],row["v"][j+lo]
+                    if isinstance(a,(int,float)) and isinstance(b,(int,float)): pairs.append((a,b))
+        verified=len(pairs)>=10 and all(0<=a<=100 and 0<=b<=100 and abs(a+b-100)<=0.21 for a,b in pairs)
+        stats=audit[key]
+        stats["paired"]+=len(pairs)
+        stats["verified_years"]+=int(verified)
+        for row in rows.values():
+            result=[]; provenance=[]
+            for j in range(0,len(row["v"]),width):
+                a=row["v"][j+hi] if hi is not None else None
+                b=row["v"][j+lo] if lo is not None else None
+                if isinstance(a,(int,float)) and 0<=a<=100: result.append(a); provenance.append("SCB"); stats["direct"]+=1
+                elif verified and isinstance(b,(int,float)) and 0<=b<=100: result.append(round(100-b,10)); provenance.append("complement"); stats["derived"]+=1
+                else: result.append(None); provenance.append(None); stats["missing"]+=1
+            row["result"]=result; row["provenance"]=provenance
         path=Path(e["path"])
         write(out/path,{"backgrounds":axes["MedBakgrund"],"measures":axes["ContentsCode"],"regions":rows})
         catalog["questions"][key].setdefault("files",{})[e["year"]]=e["path"]
     write(out/"catalog.json",catalog)
+    write(out/"result-audit.json",audit)
+    print("Gemensamt resultat:",dict(sum((collections.Counter(x) for x in audit.values()),collections.Counter())))
     print("Webbfiler:",len(manifest),"Frågor:",len(catalog["questions"]))
 if __name__=="__main__": main()
