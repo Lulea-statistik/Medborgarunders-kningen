@@ -1,4 +1,4 @@
-import json, math, itertools, urllib.parse
+import json, math, itertools, urllib.parse, urllib.request, urllib.error, time
 from pathlib import Path
 from inventory import get, V2, main as inventory
 
@@ -8,6 +8,24 @@ def codes(d):
 
 def at(obj,i):
     return obj[i] if isinstance(obj,list) and i<len(obj) else obj.get(str(i)) if isinstance(obj,dict) else None
+
+def post_data(tid, sel):
+    url=V2+"/tables/"+tid+"/data?lang=sv&outputFormat=json-stat2"
+    body=json.dumps({"selection":[{"variableCode":d,"valueCodes":v} for d,v in sel.items()]}).encode()
+    for attempt in range(5):
+        try:
+            time.sleep(.5)
+            req=urllib.request.Request(url,data=body,headers={"Content-Type":"application/json","Accept":"application/json"},method="POST")
+            with urllib.request.urlopen(req,timeout=120) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as e:
+            detail=e.read().decode(errors="replace")
+            print("SCB error",tid,e.code,detail[:2000],flush=True)
+            if e.code not in (429,500,502,503,504) or attempt==4: raise
+            time.sleep(max(2**attempt,10 if e.code==429 else 0))
+        except (TimeoutError,urllib.error.URLError):
+            if attempt==4: raise
+            time.sleep(2**attempt)
 
 def main():
     inventory()
@@ -26,8 +44,8 @@ def main():
                 sel={**vals,time:[year],question:[q]}
                 n=math.prod(map(len,sel.values()))
                 if n>150000: raise ValueError(f"{tid}: för stort uttag {n}")
-                params={"lang":"sv","outputFormat":"json-stat2",**{f"valueCodes[{d}]":",".join(v) for d,v in sel.items()}}
-                ds=get(V2+"/tables/"+tid+"/data?"+urllib.parse.urlencode(params))
+                print('Request',tid,year,q,n,flush=True)
+                ds=post_data(tid,sel)
                 assert set(ds["id"])==set(dims),tid
                 assert math.prod(ds["size"])==n,tid
                 for d in dims: assert set(codes(ds["dimension"][d]))==set(sel[d]),(tid,d)
