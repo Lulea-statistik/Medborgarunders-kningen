@@ -59,6 +59,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    if(name==='summary.html'){
       await page.locator('#theme').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='',{},{timeout:180000});
+      assert.equal(await page.locator('#topCharts .top-panel').count(),4);
+      for(const [id,sign] of [['strength',1],['weakness',-1],['improvement',1],['decline',-1]]){
+        const items=await page.locator('#topCharts [data-chart="'+id+'"] .top-item').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.value)));
+        assert(items.length<=10);
+        assert(items.every(v=>Number.isFinite(v)&&sign*v>0));
+        assert(items.every((v,i)=>i===0||sign*items[i-1]>=sign*v));
+      }
       const dots=page.locator('#quadrantPlot circle[data-question]');
       assert(await dots.count()>0);
       await dots.first().focus();
