@@ -15,8 +15,16 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    page.on('response',r=>{if(r.status()>=400 && r.url().includes('site-data/'))errors.push(r.status()+' '+r.url())});
+   const metrics={};
+   let start=performance.now();
    await page.goto('http://127.0.0.1:8000/'+name,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.querySelector('#region')?.value==='2580' && document.querySelectorAll('tbody tr').length>0 && !/Laddar/.test(document.querySelector('#status')?.textContent),{},{timeout:180000});
+   async function snapshot(label){
+      const resources=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/site-data/')).map(e=>({bytes:e.encodedBodySize,transfer:e.transferSize})));
+      metrics[label]={elapsed_ms:Math.round(performance.now()-start),data_requests:resources.length,encoded_bytes:resources.reduce((a,e)=>a+e.bytes,0),transfer_bytes:resources.reduce((a,e)=>a+e.transfer,0)};
+      await page.evaluate(()=>performance.clearResourceTimings());
+   }
+   await snapshot('initial');
    assert.equal(await page.locator('nav a[href$=".html"]').count(),8);
    for(const link of await page.locator('nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))if(link.endsWith('.html'))assert(pages.includes(link),link);
    const year=page.locator('#year');
@@ -24,15 +32,20 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await year.selectOption('2021');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')==='2021',{},{timeout:180000});
    }
+   await page.evaluate(()=>performance.clearResourceTimings());
+   start=performance.now();
    const theme=page.locator('#theme');
    await theme.selectOption('TAB4470');
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='TAB4470',{},{timeout:180000});
+   await snapshot('theme_change');
    assert.equal(await page.locator('#region').inputValue(),'2580');
    const region=page.locator('.search-wrap').filter({has:page.locator('#region')});
+   start=performance.now();
    await region.locator('.search-toggle').click();
    await region.locator('input').fill('Boden');
    await region.locator('.search-options button').filter({hasText:/Boden/}).first().click();
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('region')==='2582',{},{timeout:180000});
+   await snapshot('region_change_to_boden');
    await region.locator('.search-toggle').click();
    await region.locator('input').fill('Luleå');
    await region.locator('.search-options button').filter({hasText:/Luleå/}).first().click();
@@ -44,8 +57,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    assert.equal(await region.locator('.search-panel').isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));
    await page.screenshot({path:'audit/screenshots/'+name+'.png',fullPage:false});
-   report.push({page:name,status:'pass',rows:await page.locator('tbody tr').count()});
-   console.log(name, 'PASS');
+   report.push({page:name,status:'pass',metrics,rows:await page.locator('tbody tr').count()});
+   console.log(name, 'PASS', JSON.stringify(metrics));
    await page.close();
  }
  }finally{fs.mkdirSync('audit',{recursive:true});fs.writeFileSync('audit/browser-report.json',JSON.stringify(report,null,2));await browser.close()}
