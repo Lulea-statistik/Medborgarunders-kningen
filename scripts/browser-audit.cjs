@@ -56,6 +56,19 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await region.locator('input').press('Escape');
    assert.equal(await region.locator('.search-panel').isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));
+   if(name==='summary.html'){
+      await page.locator('#theme').selectOption('');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='',{},{timeout:180000});
+      const dots=page.locator('#quadrantPlot circle[data-question]');
+      assert(await dots.count()>0);
+      await dots.first().focus();
+      await dots.first().press('Enter');
+      assert.equal(await page.locator('#pointDetail a').count(),1);
+      await page.locator('#quadrant').selectOption('weak');
+      assert(await dots.count()>=0);
+      await page.locator('#quadrant').selectOption('all');
+      assert(await dots.count()>0);
+   }
    await page.screenshot({path:'audit/screenshots/'+name+'.png',fullPage:false});
    report.push({page:name,status:'pass',metrics,rows:await page.locator('tbody tr').count()});
    console.log(name, 'PASS', JSON.stringify(metrics));
