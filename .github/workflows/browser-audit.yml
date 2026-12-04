@@ -1,0 +1,41 @@
+name: Citizen survey browser audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '**.html'
+      - scripts/browser-audit.cjs
+      - scripts/build_site.py
+      - .github/workflows/browser-audit.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: scb-data
+          run-id: 47117588182
+          github-token: ${{ github.token }}
+          path: data
+      - run: python scripts/build_site.py
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p audit/screenshots
+          python -m http.server 8000 --bind 127.0.0.1 > audit/server.log 2>&1 &
+          node scripts/browser-audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-audit
+          path: audit/
