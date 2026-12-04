@@ -40,7 +40,7 @@ jobs:
           path: audit/
       - run: |
           mkdir -p public
-          cp *.html public/
+          cp *.html shared-ui.css shared-ui.js public/
           cp -r site-data public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
