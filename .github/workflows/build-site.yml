@@ -6,14 +6,8 @@ on:
       - index.html
       - scripts/build_site.py
       - .github/workflows/build-site.yml
-  push:
-    branches: [main]
-    paths:
-      - index.html
-      - scripts/build_site.py
-      - .github/workflows/build-site.yml
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
   build:
@@ -43,15 +37,5 @@ jobs:
         with:
           name: citizen-survey-site
           path: |
-            index.html
+            '*.html'
             site-data/
-      - name: Publish web data
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site-data
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish validated SCB web data"
-            git push
-          fi
