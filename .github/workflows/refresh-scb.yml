@@ -1,0 +1,57 @@
+name: Refresh SCB citizen survey
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 5 * * 1'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: citizen-survey-pages
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          rm -rf data
+          python scripts/download.py
+          python scripts/validate.py
+          python scripts/build_site.py
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p audit/screenshots
+          python -m http.server 8000 --bind 127.0.0.1 > audit/server.log 2>&1 &
+          node scripts/browser-audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refresh-audit
+          path: audit/
+      - run: |
+          mkdir -p public
+          cp *.html public/
+          cp -r site-data public/
+          touch public/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: refresh
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
