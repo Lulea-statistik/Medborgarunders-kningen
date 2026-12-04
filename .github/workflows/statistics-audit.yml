@@ -1,0 +1,32 @@
+name: Citizen survey statistics audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/statistics_audit.py
+      - scripts/build_site.py
+      - .github/workflows/statistics-audit.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: scb-data
+          run-id: 47117588182
+          github-token: ${{ github.token }}
+          path: data
+      - run: python scripts/build_site.py
+      - run: python scripts/statistics_audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: statistics-audit
+          path: audit/
