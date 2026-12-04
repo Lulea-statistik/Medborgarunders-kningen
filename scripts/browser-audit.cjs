@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const pages=['index.html','ranking.html','trends.html','background.html','gender.html','age.html','income.html','locality.html'];
+const pages=['index.html','ranking.html','trends.html','background.html','gender.html','age.html','income.html','locality.html','summary.html'];
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const catalog=JSON.parse(fs.readFileSync('site-data/catalog.json','utf8'));
@@ -25,7 +25,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.evaluate(()=>performance.clearResourceTimings());
    }
    await snapshot('initial');
-   assert.equal(await page.locator('nav a[href$=".html"]').count(),8);
+   assert.equal(await page.locator('nav a[href$=".html"]').count(),9);
    for(const link of await page.locator('nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))if(link.endsWith('.html'))assert(pages.includes(link),link);
    const year=page.locator('#year');
    if(await year.count()){
