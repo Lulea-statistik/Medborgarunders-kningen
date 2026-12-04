@@ -45,6 +45,18 @@ def main():
                 counts[source or "missing"]+=1
                 if r=="2580": local[e["year"]][source or "missing"]+=1
         if not valid: examples.append({"question":catalog["questions"][key]["label"],"year":e["year"],"pairs":len(pairs)})
+    # Verify bundles preserve every original regional row, including raw measures.
+    if catalog.get("region_bundles"):
+        for year in catalog["years"]:
+            bundles={r:read(Path("site-data/regions")/r/(year+".json")) for r in catalog["regions"]}
+            for q in catalog["questions"].values():
+                path=q["files"].get(year)
+                if not path: continue
+                cube=read(Path("site-data")/path)
+                for r,bundle in bundles.items():
+                    expected={"backgrounds":cube["backgrounds"],"measures":cube["measures"],"regions":{r:cube["regions"][r]}} if r in cube["regions"] else None
+                    assert bundle.get(path)==expected,(r,year,path)
+        print("Region bundles: all rows verified")
     for k,s in audit.items(): assert s["verified_years"]<=len(catalog["questions"][k]["files"])
     report={"all_regions":dict(counts),"lulea_by_year":dict(local),"unverified_complements":examples}
     Path("audit").mkdir(exist_ok=True)

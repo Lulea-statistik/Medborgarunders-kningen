@@ -62,6 +62,18 @@ def main():
         path=Path(e["path"])
         write(out/path,{"backgrounds":axes["MedBakgrund"],"measures":axes["ContentsCode"],"regions":rows})
         catalog["questions"][key].setdefault("files",{})[e["year"]]=e["path"]
+    # One bundle per region and year, preserving all original measures and provenance.
+    for year in catalog["years"]:
+        bundles={r:{} for r in catalog["regions"]}
+        for q in catalog["questions"].values():
+            path=q["files"].get(year)
+            if not path: continue
+            cube=load(out/path)
+            for r,row in cube["regions"].items():
+                bundles[r][path]={"backgrounds":cube["backgrounds"],"measures":cube["measures"],"regions":{r:row}}
+        for r,bundle in bundles.items():
+            write(out/"regions"/r/(year+".json"),bundle)
+    catalog["region_bundles"]=True
     write(out/"catalog.json",catalog)
     write(out/"result-audit.json",audit)
     print("Gemensamt resultat:",dict(sum((collections.Counter(x) for x in audit.values()),collections.Counter())))
