@@ -17,7 +17,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    page.on('response',r=>{if(r.status()>=400 && r.url().includes('site-data/'))errors.push(r.status()+' '+r.url())});
    await page.goto('http://127.0.0.1:8000/'+name,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.querySelector('#region')?.value==='2580' && document.querySelectorAll('tbody tr').length>0 && !/Laddar/.test(document.querySelector('#status')?.textContent),{},{timeout:180000});
-   assert.equal(await page.locator('nav a').count(),name==='index.html'?9:8);
+   assert.equal(await page.locator('nav a[href$=".html"]').count(),8);
    for(const link of await page.locator('nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))if(link.endsWith('.html'))assert(pages.includes(link),link);
    const year=page.locator('#year');
    if(await year.count()){
