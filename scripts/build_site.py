@@ -73,6 +73,23 @@ def main():
                 bundles[r][path]={"backgrounds":cube["backgrounds"],"measures":cube["measures"],"regions":{r:row}}
         for r,bundle in bundles.items():
             write(out/"regions"/r/(year+".json"),bundle)
+    # Compact cross-sectional summary: total population, one row per question/year.
+    import statistics
+    import re
+    for year in catalog["years"]:
+        summary={}
+        for key,q in catalog["questions"].items():
+            path=q["files"].get(year)
+            if not path: continue
+            cube=load(out/path)
+            i=cube["backgrounds"].index("000")
+            vals={r:o["result"][i] for r,o in cube["regions"].items()
+                  if re.fullmatch(r"(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}",r)
+                  and not r.endswith("00") and o["result"][i] is not None}
+            median=statistics.median(vals.values()) if vals else None
+            summary[key]={"median":median,"n":len(vals),"values":vals}
+        write(out/"summary"/(year+".json"),summary)
+    catalog["summary_available"]=True
     catalog["region_bundles"]=True
     write(out/"catalog.json",catalog)
     write(out/"result-audit.json",audit)
