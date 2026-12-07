@@ -25,6 +25,23 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.evaluate(()=>performance.clearResourceTimings());
    }
    await snapshot('initial');
+   await page.waitForFunction(()=>[...document.querySelectorAll('table thead th')].every(h=>h.dataset.sortReady==='1'));
+   // Verify every rendered table has interactive headers, including dynamic matrices.
+   for(const table of await page.locator('table').all()){
+      const headers=table.locator('thead th');
+      if(await headers.count())assert.equal(await headers.count(),await table.locator('thead th[data-sort-ready="1"]').count());
+   }
+   if(name==='ranking.html'){
+      const rows=page.locator('#ranking tr'),header=page.locator('table').filter({has:page.locator('#ranking')}).locator('thead th').nth(2);
+      assert.equal(await page.locator('#ranking .ranking-track').count(),await rows.count());
+      const values=()=>rows.evaluateAll(rs=>rs.map(r=>Number(r.cells[2].dataset.sortValue)));
+      await header.click();let asc=await values();assert(asc.every((v,i)=>!i||v>=asc[i-1]));
+      await header.click();let desc=await values();assert(desc.every((v,i)=>!i||v<=desc[i-1]));
+      await header.press('Enter');assert.deepEqual(await values(),asc);
+      const names=page.locator('table').filter({has:page.locator('#ranking')}).locator('thead th').nth(1);
+      await names.click();const ns=await rows.evaluateAll(rs=>rs.map(r=>r.cells[1].textContent));assert(ns.every((v,i)=>!i||ns[i-1].localeCompare(v,'sv-SE',{numeric:true,sensitivity:'base'})<=0));
+      await names.click();assert.equal(await names.getAttribute('aria-sort'),'descending');
+   }
    assert.equal(await page.locator('nav a[href$=".html"]').count(),9);
    for(const link of await page.locator('nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))if(link.endsWith('.html'))assert(pages.includes(link),link);
    const year=page.locator('#year');
