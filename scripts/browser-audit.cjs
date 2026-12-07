@@ -161,6 +161,16 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert((await page.locator('#pairRows tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>['above','below'].includes(c)));
       await page.locator('#pairFilter').selectOption('all');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('pairFilter')==='all');
+      assert.equal(await page.locator('#profileRows tr').count(),1);
+      await page.locator('#theme').selectOption('');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='');
+      assert.equal(await page.locator('#profileRows tr').count(),Object.keys(catalog.tables).length);
+      assert.equal(await page.locator('#profileRows tr').evaluateAll(nodes=>nodes.reduce((n,x)=>n+Number(x.dataset.total),0)),Object.keys(catalog.questions).length);
+      await page.locator('#profileGroup').selectOption('170');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('profileGroup')==='170');
+      assert((await page.locator('#profileRows tr').evaluateAll(nodes=>nodes.map(x=>[Number(x.dataset.valid),Number(x.dataset.total)]))).every(([n,t])=>n>=0&&n<=t));
+      await page.locator('#theme').selectOption('TAB4470');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='TAB4470');
       const cells=page.locator('#matrix td[data-background]');
       const before=await cells.count();
       assert(before>0);
