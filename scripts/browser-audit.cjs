@@ -5,6 +5,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const catalog=JSON.parse(fs.readFileSync('site-data/catalog.json','utf8'));
+ assert.equal(catalog.tables.TAB4470,'Skola och omsorg');
+ assert.equal(Object.keys(catalog.table_source_titles).length,Object.keys(catalog.tables).length);
+ assert(Object.values(catalog.tables).every(t=>!/^Medborgarnas /i.test(t)&&!/efter region och bakgrund/i.test(t)));
  assert(catalog.years.includes('2021'));
  assert(catalog.years.length>=5);
  for(const q of Object.values(catalog.questions)) for(const y of catalog.years) assert(q.files[y], 'Missing year: '+q.label+' '+y);
@@ -54,6 +57,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await page.evaluate(()=>performance.clearResourceTimings());
    start=performance.now();
    const theme=page.locator('#theme');
+   assert.equal(await theme.locator('option[value="TAB4470"]').textContent(),'Skola och omsorg');
    await theme.selectOption('TAB4470');
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='TAB4470',{},{timeout:180000});
    await snapshot('theme_change');
