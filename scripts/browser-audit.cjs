@@ -165,6 +165,19 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#theme').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='');
       assert.equal(await page.locator('#profileRows tr').count(),Object.keys(catalog.tables).length);
+      assert.equal(await page.locator('#themeTimeRows tr').count(),0);
+      const latestYear=catalog.years.at(-1);
+      await page.locator('#year').selectOption(latestYear);
+      await page.waitForFunction(y=>new URLSearchParams(location.search).get('year')===y,latestYear);
+      const timeRows=await page.locator('#themeTimeRows tr').evaluateAll(nodes=>nodes.map(n=>({matched:Number(n.dataset.matched),eligible:Number(n.dataset.eligible),near:Number(n.dataset.near),same:Number(n.dataset.same),far:Number(n.dataset.far)})));
+      assert.equal(timeRows.length,Object.keys(catalog.tables).length);
+      assert(timeRows.some(x=>x.matched>0));
+      assert(timeRows.every(x=>x.matched<=x.eligible&&x.matched===x.near+x.same+x.far));
+      await page.locator('#themeFrom').selectOption(latestYear);
+      await page.waitForFunction(y=>new URLSearchParams(location.search).get('themeFrom')===y,latestYear);
+      assert.equal(await page.locator('#themeTimeRows tr').count(),0);
+      await page.locator('#themeFrom').selectOption(catalog.years[0]);
+      await page.waitForFunction(y=>new URLSearchParams(location.search).get('themeFrom')===y,catalog.years[0]);
       const tc=page.locator('#themeMatrix td[data-background]');
       assert.equal(await tc.count(),Object.keys(catalog.tables).length*(Object.keys(catalog.backgrounds).length-1));
       for(const mode of ['below','above','coverage','median']){
