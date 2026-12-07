@@ -1,4 +1,4 @@
-import json, math, collections, shutil
+import json, math, collections, shutil, re
 from pathlib import Path
 from download import codes, at
 
@@ -10,8 +10,16 @@ def main():
     root=Path("data"); out=Path("site-data")
     if out.exists(): shutil.rmtree(out)
     manifest=load(root/"manifest.json"); inventory=load(root/"inventory.json")
-    tables={r["v2_id"]:r["source"]["text"] for r in inventory}
-    catalog={"tables":tables,"questions":{},"regions":{},"backgrounds":{},"measures":{},"years":sorted(set(e["year"] for e in manifest))}
+    source_titles={r['v2_id']:r['source']['text'] for r in inventory}
+    def short_title(title):
+        label=re.sub(r'^Medborgarnas (?:övergripande )?syn på\s+', '', title, flags=re.I)
+        label=re.split(r'\s+efter region och bakgrund\b', label, maxsplit=1, flags=re.I)[0].strip()
+        label=label.replace("internettuppkoppling", "internetuppkoppling").replace("sammhällsstörningar", "samhällsstörningar")
+        return label[:1].upper()+label[1:]
+    tables={k:short_title(v) for k,v in source_titles.items()}
+    assert all(tables.values()) and len(set(tables.values()))==len(tables)
+    assert tables['TAB4470']=='Skola och omsorg'
+    catalog={"tables":tables,"table_source_titles":source_titles,"questions":{},"regions":{},"backgrounds":{},"measures":{},"years":sorted(set(e["year"] for e in manifest))}
     summary=collections.defaultdict(list)
     audit=collections.defaultdict(collections.Counter)
     for e in manifest:
@@ -90,7 +98,6 @@ def main():
             write(out/"regions"/r/(year+".json"),bundle)
     # Compact cross-sectional summary: total population, one row per question/year.
     import statistics
-    import re
     for year in catalog["years"]:
         summary={}
         for key,q in catalog["questions"].items():
