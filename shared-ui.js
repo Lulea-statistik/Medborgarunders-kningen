@@ -51,5 +51,21 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
   }
   scan();
  }).observe(document.body,{childList:true,subtree:true});
- document.documentElement.dataset.tableSortVersion='43';
+ document.documentElement.dataset.tableSortVersion='44';
+})();
+
+/* Collapse sections without destroying tables, filters or their events. */
+(()=>{
+ for(const section of document.querySelectorAll('section[data-collapse]')){
+  const heading=section.querySelector(':scope > h2');if(!heading)continue;
+  const body=document.createElement('div');body.className='collapse-content';body.id='collapse-'+section.dataset.collapse;
+  for(const node of [...section.childNodes])if(node!==heading)body.append(node);
+  const button=document.createElement('button');button.type='button';button.className='collapse-toggle';button.setAttribute('aria-controls',body.id);
+  const title=heading.textContent.trim();button.textContent='−';heading.append(button);section.append(body);
+  const key='summary-collapse-'+section.dataset.collapse;let collapsed=false;
+  try{collapsed=localStorage.getItem(key)==='1'}catch{}
+  function apply(){body.hidden=collapsed;section.classList.toggle('is-collapsed',collapsed);button.textContent=collapsed?'+':'−';button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',(collapsed?'Visa ':'Minimera ')+title)}
+  button.addEventListener('click',()=>{collapsed=!collapsed;apply();try{localStorage.setItem(key,collapsed?'1':'0')}catch{}});
+  apply();
+ }
 })();
