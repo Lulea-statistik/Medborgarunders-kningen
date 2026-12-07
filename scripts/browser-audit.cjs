@@ -92,6 +92,19 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.deepEqual(await page.locator('#topCharts [data-chart="strength"] .top-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.question)),strengthBefore);
       await page.locator('#changeFilter').selectOption('all');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='all');
+      const baseCount=await page.locator('#rows tr').count();
+      const threshold=await page.evaluate(()=>({positive:robustChange(40,5,5,112),negative:robustChange(10,5,5,112),missing:robustChange(null,5,5,112),zero:robustChange(20,0,5,112)}));
+      assert.deepEqual(threshold,{positive:true,negative:false,missing:null,zero:null});
+      await page.locator('#changeFilter').selectOption('robust');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='robust');
+      for(const selector of ['#rows tr','#topCharts [data-chart="improvement"] .top-item','#topCharts [data-chart="decline"] .top-item','#quadrantPlot circle[data-question]']){
+        const states=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>n.dataset.robust));
+        assert(states.every(v=>v==='true'),selector);
+      }
+      assert(await page.locator('#rows tr').count()<=baseCount);
+      await page.locator('#changeFilter').selectOption('all');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='all');
+      assert.equal(await page.locator('#rows tr').count(),baseCount);
       const dots=page.locator('#quadrantPlot circle[data-question]');
       assert(await dots.count()>0);
       await dots.first().focus();
