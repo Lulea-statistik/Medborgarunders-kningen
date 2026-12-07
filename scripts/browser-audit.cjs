@@ -178,6 +178,18 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await page.locator('#themeTimeRows tr').count(),0);
       await page.locator('#themeFrom').selectOption(catalog.years[0]);
       await page.waitForFunction(y=>new URLSearchParams(location.search).get('themeFrom')===y,catalog.years[0]);
+      assert.equal(await page.locator('#themeCompareRows tr').count(),0);
+      await page.locator('#themeCompare').selectOption('2582');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('themeCompare')==='2582');
+      const comparison=await page.locator('#themeCompareRows tr').evaluateAll(nodes=>nodes.map(n=>({matched:Number(n.dataset.matched),total:Number(n.dataset.total),less:Number(n.dataset.less),equal:Number(n.dataset.equal),more:Number(n.dataset.more)})));
+      assert.equal(comparison.length,Object.keys(catalog.tables).length);
+      assert(comparison.some(x=>x.matched>0));
+      assert(comparison.every(x=>x.matched<=x.total&&x.matched===x.less+x.equal+x.more));
+      await page.locator('#themeCompare').selectOption('2580');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('themeCompare')==='2580');
+      assert.equal(await page.locator('#themeCompareRows tr').count(),0);
+      await page.locator('#themeCompare').selectOption('');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('themeCompare')==='');
       const tc=page.locator('#themeMatrix td[data-background]');
       assert.equal(await tc.count(),Object.keys(catalog.tables).length*(Object.keys(catalog.backgrounds).length-1));
       for(const mode of ['below','above','coverage','median']){
