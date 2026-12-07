@@ -88,6 +88,18 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       const classes=await page.locator('#rows [data-interval]').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval));
       assert(classes.every(c=>['above','below','overlap','missing'].includes(c)));
       assert(classes.some(c=>c!=='missing'));
+      const cells=page.locator('#matrix td[data-background]');
+      const before=await cells.count();
+      assert(before>0);
+      for(const mode of ['level','interval','delta']){
+        await page.locator('#matrixMode').selectOption(mode);
+        await page.waitForFunction(m=>new URLSearchParams(location.search).get('matrixMode')===m,mode);
+        assert.equal(await cells.count(),before);
+        const texts=await cells.allTextContents();
+        if(mode==='interval')assert(texts.every(v=>['↑','↓','≈','–'].includes(v)));
+        if(mode==='level')assert(texts.every(v=>v==='–'||v.endsWith(' %')));
+      }
+      assert.equal(await cells.first().getAttribute('title').then(v=>v.includes('Samtliga:')),true);
    }
    await page.screenshot({path:'audit/screenshots/'+name+'.png',fullPage:false});
    report.push({page:name,status:'pass',metrics,rows:await page.locator('tbody tr').count()});
