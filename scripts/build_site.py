@@ -102,7 +102,7 @@ def main():
                   if re.fullmatch(r"(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}",r)
                   and not r.endswith("00") and o["result"][i] is not None}
             median=statistics.median(vals.values()) if vals else None
-            summary[key]={"median":median,"n":len(vals),"values":vals}
+            summary[key]={"median":median,"n":len(vals),"values":vals,"uncertainty":{r:cube["regions"][r]["uncertainty"][i] for r in vals}}
         write(out/"summary"/(year+".json"),summary)
     from population import fetch_population
     fetch_population(catalog,out)
