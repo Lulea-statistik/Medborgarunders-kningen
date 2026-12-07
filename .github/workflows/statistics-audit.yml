@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - scripts/statistics_audit.py
+      - scripts/lulea_findings.py
       - scripts/build_site.py
       - .github/workflows/statistics-audit.yml
 permissions:
@@ -25,6 +26,7 @@ jobs:
           path: data
       - run: python scripts/build_site.py
       - run: python scripts/statistics_audit.py
+      - run: python scripts/lulea_findings.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
