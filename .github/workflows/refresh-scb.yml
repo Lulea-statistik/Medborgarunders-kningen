@@ -28,6 +28,7 @@ jobs:
           python scripts/validate.py
           python scripts/build_site.py
           python scripts/statistics_audit.py
+          python scripts/lulea_findings.py
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           mkdir -p audit/screenshots
