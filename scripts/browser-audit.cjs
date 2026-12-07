@@ -57,6 +57,21 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    assert.equal(await region.locator('.search-panel').isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));
    if(name==='summary.html'){
+      await page.waitForFunction(()=>document.querySelectorAll('#findingsGroups tr').length===21,{},{timeout:180000});
+      assert.equal(await page.locator('#findingsTop .top-panel').count(),2);
+      assert(await page.locator('#geoRows tr').count()>0);
+      for(const pair of ['100-110','110-120','100-120']){
+        await page.locator('#geoPair').selectOption(pair);
+        assert(await page.locator('#geoRows tr').count()>0);
+        for(const ref of ['pop10','pop25','pop20']){
+          await page.locator('#geoPeers').selectOption(ref);
+          assert.equal(await page.locator('#geoRows tr').count(),await page.locator('#geoSensitivity tr').count());
+        }
+      }
+      await page.locator('#geoFilter').selectOption('separated');
+      assert((await page.locator('#geoRows tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>['above','below'].includes(c)));
+      await page.locator('#geoFilter').selectOption('all');
+      assert(await page.locator('#geoRows tr').count()>0);
       // The generic year test sets both endpoints to 2021.
       assert.equal(await page.locator('#from').inputValue(),'2021');
       assert.equal(await page.locator('#year').inputValue(),'2021');

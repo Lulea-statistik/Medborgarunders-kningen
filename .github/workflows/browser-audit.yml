@@ -6,6 +6,7 @@ on:
       - '**.html'
       - scripts/browser-audit.cjs
       - scripts/build_site.py
+      - scripts/lulea_findings.py
       - .github/workflows/browser-audit.yml
 permissions:
   contents: read
@@ -29,6 +30,7 @@ jobs:
           github-token: ${{ github.token }}
           path: data
       - run: python scripts/build_site.py
+      - run: python scripts/lulea_findings.py
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           mkdir -p audit/screenshots

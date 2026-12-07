@@ -55,7 +55,45 @@ def main():
         group_counts.append(dict(group=b,label=label,lower=sum(x["below"]>=3 for x in xs),higher=sum(x["above"]>=3 for x in xs)))
     thematic=[dict(theme=t,label=cat["tables"][t],group=b,group_label=cat["backgrounds"][b],matched=len(xs),median_absolute_gap_change=median(xs)) for (t,b),xs in themes.items()]
     report=dict(region=region,years=years,consistent_strengths=strength,consistent_weaknesses=weakness,group_counts=group_counts,persistent=sorted(persistent,key=lambda x:(-max(x["above"],x["below"]),-abs(x["median"]))),thematic=thematic)
+    # Matched locality contrasts: same question, year and pair of groups.
+    population=read(root/"population.json")["years"]
+    locality=["100","110","120"]
+    regional={}
+    for y in years:
+        pop=population[y]
+        base=pop[region]
+        ordered=sorted((r for r in pop if r!=region),key=lambda r:(abs(pop[r]-base),r))
+        peer_sets={"pop10":[r for r in ordered if abs(pop[r]-base)/base<=.10],
+                   "pop25":[r for r in ordered if abs(pop[r]-base)/base<=.25],
+                   "pop20":ordered[:20]}
+        selected=set().union(*peer_sets.values())
+        selected.add(region)
+        # Read each question cube once, then retain only locality values.
+        questions={}
+        for k,q in cat["questions"].items():
+            path=q["files"].get(y)
+            if not path: continue
+            cube=read(root/path)
+            indices={b:cube["backgrounds"].index(b) for b in locality if b in cube["backgrounds"]}
+            def pair(r,a,b):
+                row=cube["regions"].get(r)
+                if not row or a not in indices or b not in indices:return None
+                va,vb=row["result"][indices[a]],row["result"][indices[b]]
+                if va is None or vb is None:return None
+                ua,ub=row["uncertainty"][indices[a]],row["uncertainty"][indices[b]]
+                c="missing" if ua is None or ub is None else "above" if va-ua>vb+ub+1e-9 else "below" if va+ua<vb-ub-1e-9 else "overlap"
+                return dict(a=va,b=vb,ua=ua,ub=ub,gap=round(va-vb,10),interval=c)
+            pairs={}
+            for a,b in [("100","110"),("100","120"),("110","120")]:
+                own=pair(region,a,b)
+                peers={r:p for r in selected if r!=region and (p:=pair(r,a,b)) is not None}
+                pairs[a+"-"+b]={"own":own,"peers":peers}
+            questions[k]={"label":q["label"],"theme":q["table"],"pairs":pairs}
+        regional[y]={"population":base,"peer_sets":peer_sets,"peers":{r:{"label":cat["regions"].get(r,r),"population":pop[r]} for r in selected if r!=region},"questions":questions}
+    report["locality"]=regional
+    # Keep public results and audit identical; publish only after validation.
+    (root/"lulea-findings.json").write_text(json.dumps(report,ensure_ascii=False),encoding="utf-8")
     Path("audit").mkdir(exist_ok=True)
     Path("audit/lulea-findings.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    print("LULEA FINDINGS",json.dumps({**report,"persistent":report["persistent"][:15],"thematic":sorted((x for x in thematic if x["matched"]>=3),key=lambda x:-abs(x["median_absolute_gap_change"]))[:15]},ensure_ascii=False))
+    print("LULEA FINDINGS",json.dumps({**{k:v for k,v in report.items() if k!="locality"},"persistent":report["persistent"][:15],"thematic":sorted((x for x in thematic if x["matched"]>=3),key=lambda x:-abs(x["median_absolute_gap_change"]))[:15]},ensure_ascii=False))
 if __name__=="__main__":main()
