@@ -25,6 +25,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.evaluate(()=>performance.clearResourceTimings());
    }
    await snapshot('initial');
+   assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'43');
+   assert(await page.locator('thead th .sort-indicator').count()>0);
    await page.waitForFunction(()=>[...document.querySelectorAll('table thead th')].every(h=>h.dataset.sortReady==='1'));
    // Verify every rendered table has interactive headers, including dynamic matrices.
    for(const table of await page.locator('table').all()){
