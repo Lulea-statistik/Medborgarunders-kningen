@@ -57,6 +57,16 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    assert.equal(await region.locator('.search-panel').isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));
    if(name==='summary.html'){
+      // The generic year test sets both endpoints to 2021.
+      assert.equal(await page.locator('#from').inputValue(),'2021');
+      assert.equal(await page.locator('#year').inputValue(),'2021');
+      assert.equal(await page.locator('#quadrantPlot circle[data-question]').count(),0);
+      assert.equal(await page.locator('#topCharts [data-chart="improvement"] .top-item').count(),0);
+      assert.equal(await page.locator('#topCharts [data-chart="decline"] .top-item').count(),0);
+      const latest=catalog.years.at(-1);
+      await page.locator('#year').selectOption(latest);
+      await page.waitForFunction(y=>new URLSearchParams(location.search).get('year')===y,latest);
+      assert(await page.locator('#quadrantPlot circle[data-question]').count()>0);
       await page.locator('#theme').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='',{},{timeout:180000});
       assert.equal(await page.locator('#topCharts .top-panel').count(),4);
@@ -71,13 +81,24 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await page.locator('#populationRows tr').count(),20);
       await page.locator('#reference').selectOption('all');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='all');
+      const strengthBefore=await page.locator('#topCharts [data-chart="strength"] .top-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.question));
+      assert((await page.locator('#uncertaintyCounts').textContent()).includes('bedömbara'));
+      await page.locator('#changeFilter').selectOption('separated');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='separated');
+      for(const selector of ['#rows tr','#topCharts [data-chart="improvement"] .top-item','#topCharts [data-chart="decline"] .top-item','#quadrantPlot circle[data-question]']){
+        const classes=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>n.dataset.interval));
+        assert(classes.every(c=>['above','below'].includes(c)),selector);
+      }
+      assert.deepEqual(await page.locator('#topCharts [data-chart="strength"] .top-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.question)),strengthBefore);
+      await page.locator('#changeFilter').selectOption('all');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='all');
       const dots=page.locator('#quadrantPlot circle[data-question]');
       assert(await dots.count()>0);
       await dots.first().focus();
       await dots.first().press('Enter');
       assert.equal(await page.locator('#pointDetail a').count(),1);
       await page.locator('#quadrant').selectOption('weak');
-      assert(await dots.count()>=0);
+      assert((await dots.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')))).every(Boolean));
       await page.locator('#quadrant').selectOption('all');
       assert(await dots.count()>0);
    }
