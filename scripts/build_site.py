@@ -89,6 +89,9 @@ def main():
             median=statistics.median(vals.values()) if vals else None
             summary[key]={"median":median,"n":len(vals),"values":vals}
         write(out/"summary"/(year+".json"),summary)
+    from population import fetch_population
+    fetch_population(catalog,out)
+    catalog["population_available"]=True
     catalog["summary_available"]=True
     catalog["region_bundles"]=True
     write(out/"catalog.json",catalog)
