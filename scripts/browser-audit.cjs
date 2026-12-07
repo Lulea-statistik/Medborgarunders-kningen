@@ -91,6 +91,17 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
         assert(rows.every(r=>['above','below','overlap','missing'].includes(r.c)));
         assert(rows.some(r=>r.values[1].includes('±')&&r.values[2].includes('±')));
       }
+      assert.equal(await page.locator('#changeRows tr').count(),10);
+      assert.equal(await page.locator('#changeRows tr[data-from="2021"][data-to="2025"]').count(),2);
+      assert((await page.locator('#changeRows tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>['above','below','overlap','missing'].includes(c)));
+      await page.locator('#from').selectOption('2024');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('from')==='2024');
+      assert.equal(await page.locator('#changeRows tr').count(),2);
+      await page.locator('#from').selectOption('2025');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('from')==='2025');
+      assert.equal(await page.locator('#changeRows tr').count(),0);
+      await page.locator('#from').selectOption('2021');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('from')==='2021');
       await page.locator('#compare').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('compare')==='');
       assert((await page.locator('#history tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>c==='none'));
