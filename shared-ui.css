@@ -12,3 +12,6 @@ th[data-sort-ready]:focus-visible{outline:2px solid #d59c37;outline-offset:-2px}
 .ranking-track{height:13px;border-radius:3px;background:#e4e9ed;display:block;overflow:hidden}
 .ranking-track>span{display:block;height:100%;background:#39799e;border-radius:3px}
 .ranking-track>span.ranking-selected{background:#b34038}
+
+th[data-sort-ready]::after{content:none}
+.sort-indicator{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:#516879;font-size:12px;pointer-events:none}

@@ -24,7 +24,7 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
    decorated.sort((a,b)=>{if(a.v===null||b.v===null)return a.v===null?(b.v===null?a.pos-b.pos:1):-1;let c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:collator.compare(String(a.v),String(b.v));return dir*c||a.pos-b.pos});
    if(decorated.some((x,i)=>x.row!==rows[i]))body.append(...decorated.map(x=>x.row));
   }
-  headers.forEach((h,i)=>{h.setAttribute('aria-sort',i===index?(dir===1?'ascending':'descending'):'none');h.dataset.sortDirection=i===index?(dir===1?'asc':'desc'):'none'});
+  headers.forEach((h,i)=>{h.setAttribute('aria-sort',i===index?(dir===1?'ascending':'descending'):'none');h.dataset.sortDirection=i===index?(dir===1?'asc':'desc'):'none';const indicator=h.querySelector('.sort-indicator');if(indicator)indicator.textContent=i===index?(dir===1?'▲':'▼'):'↕'});
  }
  function enhance(table){
   const header=table.tHead?.rows[table.tHead.rows.length-1];if(!header)return;
@@ -32,6 +32,7 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
    if(h.tagName!=='TH'||h.dataset.sortReady)continue;
    h.dataset.sortReady='1';h.dataset.sortDirection='none';h.setAttribute('aria-sort','none');h.tabIndex=0;
    h.title='Klicka för att sortera stigande eller fallande';
+   const indicator=document.createElement('span');indicator.className='sort-indicator';indicator.setAttribute('aria-hidden','true');indicator.textContent='↕';h.append(indicator);
    const activate=()=>{const old=states.get(table),dir=old?.header===h?-old.dir:1;states.set(table,{header:h,index:i,dir});sort(table,i,dir)};
    h.addEventListener('click',activate);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}});
   }
@@ -45,9 +46,10 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
    if(state&&(!table.contains(state.header)||[...rec.addedNodes,...rec.removedNodes].some(n=>n.nodeType===1&&(n.matches('tr,tbody,thead')||n.querySelector('tr'))))){
     // Ignore row moves performed by sorting itself; reset only when row membership changes.
     const changed=[...rec.addedNodes,...rec.removedNodes].some(n=>n.nodeType===1&&!table.contains(n));
-    if(changed||!table.contains(state.header)){states.delete(table);for(const h of table.querySelectorAll('thead th[data-sort-ready]')){h.dataset.sortDirection='none';h.setAttribute('aria-sort','none')}}
+    if(changed||!table.contains(state.header)){states.delete(table);for(const h of table.querySelectorAll('thead th[data-sort-ready]')){h.dataset.sortDirection='none';h.setAttribute('aria-sort','none');const indicator=h.querySelector('.sort-indicator');if(indicator)indicator.textContent='↕'}}
    }
   }
   scan();
  }).observe(document.body,{childList:true,subtree:true});
+ document.documentElement.dataset.tableSortVersion='43';
 })();
