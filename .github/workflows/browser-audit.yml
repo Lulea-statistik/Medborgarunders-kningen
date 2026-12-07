@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '**.html'
+      - shared-ui.js
+      - shared-ui.css
       - scripts/browser-audit.cjs
       - scripts/build_site.py
       - scripts/lulea_findings.py
