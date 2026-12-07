@@ -81,6 +81,14 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#quadrant').selectOption('all');
       assert(await dots.count()>0);
    }
+   if(name==='background.html'){
+      assert.equal(await page.locator('#intervalChart [data-background]').count(),22);
+      assert.equal(await page.locator('#rows [data-interval]').count(),21);
+      assert.equal(await page.locator('#intervalChart [data-background="000"]').count(),1);
+      const classes=await page.locator('#rows [data-interval]').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval));
+      assert(classes.every(c=>['above','below','overlap','missing'].includes(c)));
+      assert(classes.some(c=>c!=='missing'));
+   }
    await page.screenshot({path:'audit/screenshots/'+name+'.png',fullPage:false});
    report.push({page:name,status:'pass',metrics,rows:await page.locator('tbody tr').count()});
    console.log(name, 'PASS', JSON.stringify(metrics));
