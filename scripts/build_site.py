@@ -13,7 +13,12 @@ def main():
     source_titles={r['v2_id']:r['source']['text'] for r in inventory}
     def short_title(title):
         label=re.sub(r'^Medborgarnas (?:övergripande )?syn på\s+', '', title, flags=re.I)
-        label=re.sub(r'\s+efter region och bakgrund\.?\s*(?:År\s+.*)?
+        label=re.split(r'\s+efter region och bakgrund\b', label, maxsplit=1, flags=re.I)[0].strip()
+        label=label.replace("internettuppkoppling", "internetuppkoppling").replace("sammhällsstörningar", "samhällsstörningar")
+        return label[:1].upper()+label[1:]
+    tables={k:short_title(v) for k,v in source_titles.items()}
+    assert all(tables.values()) and len(set(tables.values()))==len(tables)
+    assert tables['TAB4470']=='Skola och omsorg'
     catalog={"tables":tables,"table_source_titles":source_titles,"questions":{},"regions":{},"backgrounds":{},"measures":{},"years":sorted(set(e["year"] for e in manifest))}
     summary=collections.defaultdict(list)
     audit=collections.defaultdict(collections.Counter)
