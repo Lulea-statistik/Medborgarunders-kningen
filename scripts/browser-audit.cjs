@@ -88,6 +88,19 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       const classes=await page.locator('#rows [data-interval]').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval));
       assert(classes.every(c=>['above','below','overlap','missing'].includes(c)));
       assert(classes.some(c=>c!=='missing'));
+      assert.equal(await page.locator('#pairRows tr').count(),23);
+      for(const [family,n] of [['gender',1],['age',6],['income',3],['education',3],['locality',3],['residence',6],['disability',1]]){
+        await page.locator('#pairFamily').selectOption(family);
+        await page.waitForFunction(f=>new URLSearchParams(location.search).get('pairFamily')===f,family);
+        assert.equal(await page.locator('#pairRows tr').count(),n);
+      }
+      await page.locator('#pairFamily').selectOption('all');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('pairFamily')==='all');
+      await page.locator('#pairFilter').selectOption('separated');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('pairFilter')==='separated');
+      assert((await page.locator('#pairRows tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>['above','below'].includes(c)));
+      await page.locator('#pairFilter').selectOption('all');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('pairFilter')==='all');
       const cells=page.locator('#matrix td[data-background]');
       const before=await cells.count();
       assert(before>0);
