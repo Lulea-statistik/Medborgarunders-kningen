@@ -190,6 +190,18 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await page.locator('#themeCompareRows tr').count(),0);
       await page.locator('#themeCompare').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('themeCompare')==='');
+      const persistent=page.locator('#persistentRows tr');
+      const patterns=await persistent.evaluateAll(nodes=>nodes.map(n=>({c:n.dataset.pattern,n:Number(n.dataset.assessed),a:Number(n.dataset.above),b:Number(n.dataset.below)})));
+      assert(patterns.length>0);
+      assert(patterns.every(x=>x.a+x.b<=x.n&&x.n<=5));
+      assert(patterns.every(x=>x.c!=='above'||x.a>=3));
+      assert(patterns.every(x=>x.c!=='below'||x.b>=3));
+      for(const mode of ['below','above','mixed','all']){
+        await page.locator('#persistentFilter').selectOption(mode);
+        await page.waitForFunction(m=>new URLSearchParams(location.search).get('persistentFilter')===m,mode);
+        if(mode!=='all')assert((await persistent.evaluateAll(nodes=>nodes.map(n=>n.dataset.pattern))).every(x=>x===mode));
+      }
+      assert.equal(await persistent.count(),patterns.length);
       const tc=page.locator('#themeMatrix td[data-background]');
       assert.equal(await tc.count(),Object.keys(catalog.tables).length*(Object.keys(catalog.backgrounds).length-1));
       for(const mode of ['below','above','coverage','median']){
