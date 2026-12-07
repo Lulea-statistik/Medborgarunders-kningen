@@ -25,7 +25,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.evaluate(()=>performance.clearResourceTimings());
    }
    await snapshot('initial');
-   assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'43');
+   assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'44');
    assert(await page.locator('thead th .sort-indicator').count()>0);
    await page.waitForFunction(()=>[...document.querySelectorAll('table thead th')].every(h=>h.dataset.sortReady==='1'));
    // Verify every rendered table has interactive headers, including dynamic matrices.
@@ -76,6 +76,15 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    assert.equal(await region.locator('.search-panel').isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));
    if(name==='summary.html'){
+      const sections=page.locator('section[data-collapse]');
+      assert.equal(await sections.count(),7);
+      const toggle=page.locator('section[data-collapse="top"] .collapse-toggle');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      assert.equal(await page.locator('#topSection .collapse-content').isVisible(),false);
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+      assert.equal(await page.locator('#topSection .collapse-content').isVisible(),true);
       await page.waitForFunction(()=>document.querySelectorAll('#findingsGroups tr').length===21,{},{timeout:180000});
       assert.equal(await page.locator('#findingsTop .top-panel').count(),2);
       assert(await page.locator('#geoRows tr').count()>0);
@@ -275,5 +284,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    console.log(name, 'PASS', JSON.stringify(metrics));
    await page.close();
  }
+ const stale=await browser.newPage();
+ await stale.route('**/site-data/catalog.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({years:catalog.years})}));
+ for(const name of pages){
+   await stale.goto('http://127.0.0.1:8000/'+name);
+   await stale.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Äldre eller ofullständigt datapaket'));
+   assert.equal(await stale.locator('tbody tr').count(),0);
+ }
+ await stale.close();
  }finally{fs.mkdirSync('audit',{recursive:true});fs.writeFileSync('audit/browser-report.json',JSON.stringify(report,null,2));await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
