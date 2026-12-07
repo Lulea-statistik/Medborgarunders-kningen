@@ -165,6 +165,21 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#theme').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='');
       assert.equal(await page.locator('#profileRows tr').count(),Object.keys(catalog.tables).length);
+      const tc=page.locator('#themeMatrix td[data-background]');
+      assert.equal(await tc.count(),Object.keys(catalog.tables).length*(Object.keys(catalog.backgrounds).length-1));
+      for(const mode of ['below','above','coverage','median']){
+        await page.locator('#themeMatrixMode').selectOption(mode);
+        await page.waitForFunction(m=>new URLSearchParams(location.search).get('themeMatrixMode')===m,mode);
+        const vals=await tc.evaluateAll(nodes=>nodes.map(n=>({v:n.dataset.value,total:Number(n.dataset.total),valid:Number(n.dataset.valid),assessed:Number(n.dataset.assessed)})));
+        assert(vals.every(x=>x.assessed<=x.total&&x.valid<=x.total&&x.assessed>=0));
+        if(mode!=='median')assert(vals.every(x=>x.v===''||(Number(x.v)>=0&&Number(x.v)<=100)));
+      }
+      const first=await tc.first().evaluate(n=>({theme:n.dataset.theme,b:n.dataset.background}));
+      await tc.first().locator('button').click();
+      await page.waitForFunction(x=>{const p=new URLSearchParams(location.search);return p.get('theme')===x.theme&&p.get('profileGroup')===x.b},first);
+      assert.equal(await page.locator('#profileRows tr').count(),1);
+      await page.locator('#theme').selectOption('');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='');
       assert.equal(await page.locator('#profileRows tr').evaluateAll(nodes=>nodes.reduce((n,x)=>n+Number(x.dataset.total),0)),Object.keys(catalog.questions).length);
       await page.locator('#profileGroup').selectOption('170');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('profileGroup')==='170');
