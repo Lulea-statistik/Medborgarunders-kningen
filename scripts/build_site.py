@@ -39,6 +39,13 @@ def main():
         def norm(t): return " ".join(t.casefold().split())
         hi=next((i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel höga betyg") and "osäkerhetstal" not in norm(labels[m])),None)
         lo=next((i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel låga betyg") and "osäkerhetstal" not in norm(labels[m])),None)
+        def margin_index(index):
+            if index is None: return None
+            target=norm(labels[axes["ContentsCode"][index]])+" - osäkerhetstal"
+            matches=[i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m])==target]
+            assert len(matches)==1,(key,e["year"],target,matches)
+            return matches[0]
+        hu,lu=margin_index(hi),margin_index(lo)
         width=len(axes["ContentsCode"])
         pairs=[]
         if hi is not None and lo is not None:
@@ -58,7 +65,15 @@ def main():
                 if isinstance(a,(int,float)) and 0<=a<=100: result.append(a); provenance.append("SCB"); stats["direct"]+=1
                 elif verified and isinstance(b,(int,float)) and 0<=b<=100: result.append(round(100-b,10)); provenance.append("complement"); stats["derived"]+=1
                 else: result.append(None); provenance.append(None); stats["missing"]+=1
+            margins=[]; margin_sources=[]
+            for bi,source in enumerate(provenance):
+                mi=hu if source=="SCB" else lu if source=="complement" else None
+                u=row["v"][bi*width+mi] if mi is not None else None
+                assert u is None or (isinstance(u,(int,float)) and math.isfinite(u) and 0<=u<=100),(key,e["year"],u)
+                margins.append(u)
+                margin_sources.append(axes["ContentsCode"][mi] if u is not None else None)
             row["result"]=result; row["provenance"]=provenance
+            row["uncertainty"]=margins; row["uncertainty_measure"]=margin_sources
         path=Path(e["path"])
         write(out/path,{"backgrounds":axes["MedBakgrund"],"measures":axes["ContentsCode"],"regions":rows})
         catalog["questions"][key].setdefault("files",{})[e["year"]]=e["path"]
@@ -91,6 +106,7 @@ def main():
         write(out/"summary"/(year+".json"),summary)
     from population import fetch_population
     fetch_population(catalog,out)
+    catalog["uncertainty_available"]=True
     catalog["population_available"]=True
     catalog["summary_available"]=True
     catalog["region_bundles"]=True

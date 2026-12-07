@@ -13,6 +13,8 @@ def main():
     counts=collections.Counter()
     local=collections.defaultdict(collections.Counter)
     examples=[]
+    uncertainty=collections.Counter()
+    local_uncertainty=collections.defaultdict(collections.Counter)
     for e in read("data/manifest.json"):
         key=e["table"]+":"+e["question"]
         assert catalog["questions"][key]["files"][e["year"]]==e["path"]
@@ -42,6 +44,20 @@ def main():
                 source=row.get("provenance",[None]*len(web["backgrounds"]))[bi]
                 assert actual==expected,(key,e["year"],r,b,actual,expected)
                 assert source==("SCB" if expected is not None and a==expected else "complement" if expected is not None else None),(key,r,b,source)
+                if catalog.get("uncertainty_available"):
+                    base=high if source=="SCB" else low if source=="complement" else []
+                    measure=None
+                    if base:
+                        target=" ".join(labels[base[0]].lower().split())+" - osäkerhetstal"
+                        matches=[k for k,l in labels.items() if " ".join(l.lower().split())==target]
+                        assert len(matches)==1,(key,e["year"],target)
+                        measure=matches[0]
+                    margin=get(r,b,[measure]) if measure else None
+                    assert row.get("uncertainty",[None]*len(web["backgrounds"]))[bi]==margin,(key,e["year"],r,b,margin)
+                    assert row.get("uncertainty_measure",[None]*len(web["backgrounds"]))[bi]==(measure if margin is not None else None)
+                    category=(source+" with margin" if margin is not None else source+" without margin") if source else "no result"
+                    uncertainty[category]+=1
+                    if r=="2580": local_uncertainty[e["year"]+":"+b][category]+=1
                 counts[source or "missing"]+=1
                 if r=="2580": local[e["year"]][source or "missing"]+=1
         if not valid: examples.append({"question":catalog["questions"][key]["label"],"year":e["year"],"pairs":len(pairs)})
@@ -58,7 +74,7 @@ def main():
                     assert bundle.get(path)==expected,(r,year,path)
         print("Region bundles: all rows verified")
     for k,s in audit.items(): assert s["verified_years"]<=len(catalog["questions"][k]["files"])
-    report={"all_regions":dict(counts),"lulea_by_year":dict(local),"unverified_complements":examples}
+    report={"all_regions":dict(counts),"lulea_by_year":dict(local),"unverified_complements":examples,"uncertainty":dict(uncertainty),"lulea_uncertainty_by_year_background":dict(local_uncertainty)}
     Path("audit").mkdir(exist_ok=True)
     Path("audit/statistics.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print(json.dumps(report,ensure_ascii=False,indent=2))
