@@ -1,3 +1,53 @@
 (()=>{const active=location.pathname.split('/').pop()||'index.html';for(const a of document.querySelectorAll('nav a'))if(a.getAttribute('href')===active)a.setAttribute('aria-current','page');
 let opened=null;function enhance(sel){if(sel.dataset.searchEnhanced)return;sel.dataset.searchEnhanced='1';const wrap=document.createElement('div');wrap.className='search-wrap';sel.before(wrap);wrap.append(sel);const toggle=document.createElement('button');toggle.type='button';toggle.className='search-toggle';toggle.setAttribute('aria-expanded','false');const panel=document.createElement('div');panel.className='search-panel';panel.hidden=true;const input=document.createElement('input');input.type='search';input.placeholder='Sök…';input.setAttribute('aria-label','Sök '+(sel.parentElement.parentElement.textContent.trim()||'alternativ'));const list=document.createElement('div');list.className='search-options';panel.append(input,list);wrap.append(toggle,panel);sel.classList.add('search-native');sel.tabIndex=-1;const update=()=>{toggle.textContent=(sel.selectedOptions[0]?.textContent||'Välj')+' ▾';};const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');if(opened===close)opened=null;update()};function draw(){list.replaceChildren();let q=input.value.toLocaleLowerCase('sv-SE');for(const opt of sel.options){if(!opt.textContent.toLocaleLowerCase('sv-SE').includes(q))continue;let btn=document.createElement('button');btn.type='button';btn.textContent=opt.textContent;btn.setAttribute('aria-selected',String(opt.selected));btn.onclick=()=>{sel.value=opt.value;close();toggle.focus();sel.dispatchEvent(new Event('change',{bubbles:true}));};list.append(btn)}if(!list.children.length)list.textContent='Inga träffar';}toggle.onclick=e=>{e.preventDefault();if(!panel.hidden){close();return}if(opened)opened();opened=close;panel.hidden=false;toggle.setAttribute('aria-expanded','true');input.value='';draw();input.focus()};input.oninput=draw;wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){close();toggle.focus()}if(e.key==='ArrowDown'&&e.target===input){e.preventDefault();list.querySelector('button')?.focus()}});sel.addEventListener('change',update);new MutationObserver(()=>{update();if(!panel.hidden)draw()}).observe(sel,{childList:true,subtree:true});document.addEventListener('click',e=>{if(!wrap.contains(e.target))close()});update();}for(const sel of document.querySelectorAll('.filters select'))if(['region','compare','theme','question','background'].includes(sel.id))enhance(sel);
 document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===document.fullscreenElement)document.exitFullscreen()});})();
+/* Sort existing DOM rows, preserving links, events and row highlights. */
+(()=>{
+ const collator=new Intl.Collator('sv-SE',{numeric:true,sensitivity:'base'});
+ const states=new WeakMap();
+ const clean=s=>s.trim().replace(/\u2212/g,'-');
+ function number(s){const m=clean(s).match(/^[+-]?(?:\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|\d+)(?:[,.]\d+)?/);return m?Number(m[0].replace(/[\s\u00a0\u202f]/g,'').replace(',','.')):null}
+ function key(row,i,heading){
+  let cell=row.cells[i];if(!cell)return null;
+  if(cell.dataset.sortValue!==undefined){const v=Number(cell.dataset.sortValue);return cell.dataset.sortValue!==''&&Number.isFinite(v)?v:null}
+  const copy=cell.cloneNode(true);for(const n of copy.querySelectorAll('button'))if(!n.closest('#themeMatrix')){if(!cell.dataset.theme||!cell.dataset.background)n.remove()}
+  let t=clean(copy.textContent);if(/^(?:Diagram|Illustration|Intervallprofil)$/i.test(heading)){const sibling=heading==='Illustration'?row.cells[i+1]:row.cells[i-1];return sibling?number(sibling.textContent):null}if(!t||/^(?:[-–—…]|saknas|underlag saknas|ej bedömbart)$/i.test(t))return null;
+  if(cell.dataset.interval&&/^[↑↓≈–]$/.test(t))return {above:2,overlap:1,below:0,missing:null}[cell.dataset.interval]??null;
+  if(/^(?:[+-]?\d)/.test(t))return number(t);
+  return t;
+ }
+ function sort(table,index,dir){
+  const headers=[...table.tHead.rows[table.tHead.rows.length-1].cells],heading=headers[index]?.textContent.trim().replace(/\s*[↕▲▼]$/,'')||'';
+  for(const body of table.tBodies){
+   const rows=[...body.rows];if(rows.length<2)continue;
+   const decorated=rows.map((row,pos)=>({row,pos,v:key(row,index,heading)}));
+   decorated.sort((a,b)=>{if(a.v===null||b.v===null)return a.v===null?(b.v===null?a.pos-b.pos:1):-1;let c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:collator.compare(String(a.v),String(b.v));return dir*c||a.pos-b.pos});
+   if(decorated.some((x,i)=>x.row!==rows[i]))body.append(...decorated.map(x=>x.row));
+  }
+  headers.forEach((h,i)=>{h.setAttribute('aria-sort',i===index?(dir===1?'ascending':'descending'):'none');h.dataset.sortDirection=i===index?(dir===1?'asc':'desc'):'none'});
+ }
+ function enhance(table){
+  const header=table.tHead?.rows[table.tHead.rows.length-1];if(!header)return;
+  for(const [i,h] of [...header.cells].entries()){
+   if(h.tagName!=='TH'||h.dataset.sortReady)continue;
+   h.dataset.sortReady='1';h.dataset.sortDirection='none';h.setAttribute('aria-sort','none');h.tabIndex=0;
+   h.title='Klicka för att sortera stigande eller fallande';
+   const activate=()=>{const old=states.get(table),dir=old?.header===h?-old.dir:1;states.set(table,{header:h,index:i,dir});sort(table,i,dir)};
+   h.addEventListener('click',activate);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}});
+  }
+ }
+ // Rebuilt tables receive new headers. New rows retain the page's default ordering
+ // until the user next clicks, so page-level filters and ranking direction still work.
+ function scan(){for(const table of document.querySelectorAll('table'))enhance(table)}
+ scan();
+ new MutationObserver(records=>{
+  for(const rec of records){const table=rec.target.closest?.('table');if(!table)continue;const state=states.get(table);
+   if(state&&(!table.contains(state.header)||[...rec.addedNodes,...rec.removedNodes].some(n=>n.nodeType===1&&(n.matches('tr,tbody,thead')||n.querySelector('tr'))))){
+    // Ignore row moves performed by sorting itself; reset only when row membership changes.
+    const changed=[...rec.addedNodes,...rec.removedNodes].some(n=>n.nodeType===1&&!table.contains(n));
+    if(changed||!table.contains(state.header)){states.delete(table);for(const h of table.querySelectorAll('thead th[data-sort-ready]')){h.dataset.sortDirection='none';h.setAttribute('aria-sort','none')}}
+   }
+  }
+  scan();
+ }).observe(document.body,{childList:true,subtree:true});
+})();
