@@ -71,6 +71,17 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await page.locator('#populationRows tr').count(),20);
       await page.locator('#reference').selectOption('all');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='all');
+      const strengthBefore=await page.locator('#topCharts [data-chart="strength"] .top-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.question));
+      assert((await page.locator('#uncertaintyCounts').textContent()).includes('bedömbara'));
+      await page.locator('#changeFilter').selectOption('separated');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='separated');
+      for(const selector of ['#rows tr','#topCharts [data-chart="improvement"] .top-item','#topCharts [data-chart="decline"] .top-item','#quadrantPlot circle[data-question]']){
+        const classes=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>n.dataset.interval));
+        assert(classes.every(c=>['above','below'].includes(c)),selector);
+      }
+      assert.deepEqual(await page.locator('#topCharts [data-chart="strength"] .top-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.question)),strengthBefore);
+      await page.locator('#changeFilter').selectOption('all');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('changeFilter')==='all');
       const dots=page.locator('#quadrantPlot circle[data-question]');
       assert(await dots.count()>0);
       await dots.first().focus();
