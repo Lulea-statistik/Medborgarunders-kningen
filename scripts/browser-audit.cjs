@@ -81,6 +81,21 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#quadrant').selectOption('all');
       assert(await dots.count()>0);
    }
+   if(name==='trends.html'){
+      await page.locator('#compare').selectOption('2582');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('compare')==='2582');
+      for(const bg of ['000','020','030','170']){
+        await page.locator('#background').selectOption(bg);
+        await page.waitForFunction(b=>new URLSearchParams(location.search).get('background')===b,bg);
+        const rows=await page.locator('#history tr').evaluateAll(nodes=>nodes.map(n=>({c:n.dataset.interval,values:[...n.cells].map(x=>x.textContent)})));
+        assert(rows.every(r=>['above','below','overlap','missing'].includes(r.c)));
+        assert(rows.some(r=>r.values[1].includes('±')&&r.values[2].includes('±')));
+      }
+      await page.locator('#compare').selectOption('');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('compare')==='');
+      assert((await page.locator('#history tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>c==='none'));
+      assert.equal(errors.length,0,errors.join('\n'));
+   }
    if(name==='background.html'){
       assert.equal(await page.locator('#intervalChart [data-background]').count(),22);
       assert.equal(await page.locator('#rows [data-interval]').count(),21);
