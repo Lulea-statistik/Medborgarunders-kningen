@@ -98,7 +98,6 @@ def main():
             write(out/"regions"/r/(year+".json"),bundle)
     # Compact cross-sectional summary: total population, one row per question/year.
     import statistics
-    import re
     for year in catalog["years"]:
         summary={}
         for key,q in catalog["questions"].items():
