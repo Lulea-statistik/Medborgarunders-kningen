@@ -66,6 +66,11 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
         assert(items.every(v=>Number.isFinite(v)&&sign*v>0));
         assert(items.every((v,i)=>i===0||sign*items[i-1]>=sign*v));
       }
+      await page.locator('#reference').selectOption('pop20');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='pop20');
+      assert.equal(await page.locator('#populationRows tr').count(),20);
+      await page.locator('#reference').selectOption('all');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='all');
       const dots=page.locator('#quadrantPlot circle[data-question]');
       assert(await dots.count()>0);
       await dots.first().focus();
