@@ -11,11 +11,11 @@ def norm(s): return " ".join(s.casefold().split())
 def fetch_population(catalog,out):
     result={}
     sources={}
-    for tid,years in [("TAB638",[y for y in catalog["years"] if int(y)<=2024]),("TAB5557",[y for y in catalog["years"] if int(y)>=2025])]:
+    for tid,years in [("TAB628",catalog["years"])]:
         if not years: continue
         meta=get(V2+"/tables/"+tid+"/metadata?lang=sv")
         dims=meta["id"]
-        assert set(dims)=={"Region","Civilstand","Alder","Kon","ContentsCode","Tid"},(tid,dims)
+        assert set(dims)=={"Region","Kon","ContentsCode","Tid"},(tid,dims)
         selection={}
         for d in dims:
             labels=meta["dimension"][d]["category"]["label"]
@@ -28,6 +28,7 @@ def fetch_population(catalog,out):
             else:
                 allowed={"Civilstand":{"totalt","samtliga","samtliga civilstånd"},"Alder":{"totalt","samtliga","samtliga åldrar","alla åldrar"},"Kon":{"totalt","samtliga","båda könen","män och kvinnor"},"ContentsCode":{"folkmängd"}}[d]
                 matches=[k for k,v in labels.items() if norm(v) in allowed]
+                assert matches==[{"Kon":"1+2","ContentsCode":"BE0101U2"}[d]],(tid,d,matches)
                 assert len(matches)==1,(tid,d,matches,list(labels.items())[:15])
                 selection[d]=matches
         ds=post_data(tid,selection)
@@ -36,8 +37,8 @@ def fetch_population(catalog,out):
         for d,axis in zip(ds["id"],axes): assert set(axis)==set(selection[d])
         for i,coords in enumerate(itertools.product(*axes)):
             c=dict(zip(ds["id"],coords)); y,r=c["Tid"],c["Region"];v=at(ds["value"],i)
-            assert isinstance(v,int) and v>0,(tid,y,r,v)
-            result.setdefault(y,{})[r]=v
+            assert isinstance(v,(int,float)) and v>0 and int(v)==v,(tid,y,r,v)
+            result.setdefault(y,{})[r]=int(v)
         for y in years:
             assert len(result[y])==290 and "2580" in result[y],(tid,y)
             sources[y]=tid
