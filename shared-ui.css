@@ -15,3 +15,9 @@ th[data-sort-ready]:focus-visible{outline:2px solid #d59c37;outline-offset:-2px}
 
 th[data-sort-ready]::after{content:none}
 .sort-indicator{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:#516879;font-size:12px;pointer-events:none}
+
+section[data-collapse]>h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.collapse-toggle{flex:none;min-width:34px;min-height:32px;border:1px solid #b8c5ce;border-radius:4px;background:#edf2f6;font-size:20px;line-height:1;color:#17364b}
+section[data-collapse].is-collapsed{padding:8px 18px}
+section[data-collapse].is-collapsed>h2{margin:0;font-size:16px}
+.collapse-content[hidden]{display:none!important}
