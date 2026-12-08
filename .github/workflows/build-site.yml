@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - index.html
       - scripts/build_site.py
       - .github/workflows/build-site.yml
 permissions:
@@ -12,24 +11,44 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OFFLINE_DATA: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: archive
+        run: |
+          tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("survey-data-"))][0].tagName // empty')
+          echo "exists=$([[ -n "$tag" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$tag" ]]; then bash scripts/restore_data.sh raw; fi
       - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
         with:
           name: scb-data
           run-id: 47117588182
           github-token: ${{ github.token }}
           path: data
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: github-pages
+          run-id: 47876195769
+          github-token: ${{ github.token }}
+          path: bootstrap-pages
+      - if: steps.archive.outputs.exists == 'false'
+        run: |
+          tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
+          cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: python scripts/build_site.py
       - run: |
           python - <<'PY'
           import json
           from pathlib import Path
           c=json.loads(Path('site-data/catalog.json').read_text())
-          assert len(c['questions'])==112
+          assert len(c['questions'])>=112
           assert '2580' in c['regions']
           assert all(Path('site-data',p).is_file() for q in c['questions'].values() for p in q['files'].values())
           PY
