@@ -54,18 +54,39 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
  document.documentElement.dataset.tableSortVersion='44';
 })();
 
-/* Collapse sections without destroying tables, filters or their events. */
+/* Shared panel controls; retain existing DOM and event handlers. */
 (()=>{
- for(const section of document.querySelectorAll('section[data-collapse]')){
+ const page=location.pathname.split('/').pop()||'index.html';
+ const panels=[];
+ for(const [index,section] of [...document.querySelectorAll('main > section')].entries()){
   const heading=section.querySelector(':scope > h2');if(!heading)continue;
-  const body=document.createElement('div');body.className='collapse-content';body.id='collapse-'+section.dataset.collapse;
+  const title=heading.textContent.trim();
+  const id=section.dataset.collapse||section.id||'panel-'+index;
+  const key=page==='summary.html'&&section.dataset.collapse?'summary-collapse-'+id:'panel-collapse-'+page+'-'+id;
+  const body=document.createElement('div');body.className='collapse-content';body.id='collapse-'+id;
   for(const node of [...section.childNodes])if(node!==heading)body.append(node);
-  const button=document.createElement('button');button.type='button';button.className='collapse-toggle';button.setAttribute('aria-controls',body.id);
-  const title=heading.textContent.trim();button.textContent='−';heading.append(button);section.append(body);
-  const key='summary-collapse-'+section.dataset.collapse;let collapsed=false;
-  try{collapsed=localStorage.getItem(key)==='1'}catch{}
-  function apply(){body.hidden=collapsed;section.classList.toggle('is-collapsed',collapsed);button.textContent=collapsed?'+':'−';button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',(collapsed?'Visa ':'Minimera ')+title)}
-  button.addEventListener('click',()=>{collapsed=!collapsed;apply();try{localStorage.setItem(key,collapsed?'1':'0')}catch{}});
-  apply();
+  const controls=document.createElement('span');controls.className='panel-controls';
+  const collapse=document.createElement('button');collapse.type='button';collapse.className='collapse-toggle';collapse.setAttribute('aria-controls',body.id);
+  const focus=document.createElement('button');focus.type='button';focus.className='panel-focus';focus.textContent='⛶ Fokusläge';focus.setAttribute('aria-label','Fokusläge: '+title);
+  const legacy=[...body.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Fokusläge');
+  for(const button of legacy)button.hidden=true;
+  controls.append(focus,collapse);heading.append(controls);section.append(body);section.classList.add('managed-panel');
+  let collapsed=false;try{collapsed=localStorage.getItem(key)==='1'}catch{}
+  function apply(){body.hidden=collapsed;section.classList.toggle('is-collapsed',collapsed);collapse.textContent=collapsed?'+':'−';collapse.setAttribute('aria-expanded',String(!collapsed));collapse.setAttribute('aria-label',(collapsed?'Visa ':'Minimera ')+title)}
+  function setCollapsed(value){collapsed=value;apply();try{localStorage.setItem(key,collapsed?'1':'0')}catch{}}
+  collapse.addEventListener('click',()=>setCollapsed(!collapsed));
+  function exitFallback(){section.classList.remove('panel-focus-fallback');document.body.classList.remove('panel-focus-active')}
+  focus.addEventListener('click',async()=>{
+   if(section.classList.contains('panel-focus-fallback')){exitFallback();sync();return}
+   if(document.fullscreenElement){await document.exitFullscreen();return}
+   if(collapsed)setCollapsed(false);
+   try{if(!section.requestFullscreen)throw Error('fullscreen unavailable');await section.requestFullscreen()}
+   catch{section.classList.add('panel-focus-fallback');document.body.classList.add('panel-focus-active');sync()}
+  });
+  function sync(){const active=document.fullscreenElement===section||section.classList.contains('panel-focus-fallback');focus.textContent=active?'Avsluta fokusläge':'⛶ Fokusläge';focus.setAttribute('aria-pressed',String(active));collapse.disabled=active}
+  panels.push({section,sync,exitFallback});apply();sync();
  }
+ document.addEventListener('fullscreenchange',()=>panels.forEach(p=>p.sync()));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const p of panels)if(p.section.classList.contains('panel-focus-fallback')){p.exitFallback();p.sync()}});
+ document.documentElement.dataset.panelControlsVersion='49';
 })();
