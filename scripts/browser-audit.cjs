@@ -71,6 +71,22 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
         const values=rows.map(z=>z.v).sort((a,b)=>a-b),n=values.length,ref=(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
         for(const z of rows)expected.push({r:z.r,y,g:mapping.municipalities[z.r],v:z.v,d:z.v-ref,ref});
       }
+      const extra=async id=>page.locator('#'+id+'Plot .skr-extra-point').evaluateAll(gs=>gs.map(g=>({r:g.dataset.region,year:g.dataset.year,g:g.dataset.group,x:Number(g.dataset.x),y:Number(g.dataset.y)})));
+      const byKey=new Map(expected.map(z=>[z.r+'|'+z.y,z]));
+      const annual=await extra('annual'),peer=await extra('peer'),population=await extra('population'),trend=await extra('trend');
+      const pop=JSON.parse(fs.readFileSync('site-data/population.json','utf8'));
+      assert(annual.length>0&&peer.length>0&&population.length>0&&trend.length>0);
+      assert.equal(annual.length,expected.filter(z=>byKey.has(z.r+'|'+(Number(z.y)-1))).length);
+      for(const z of annual){const now=byKey.get(z.r+'|'+z.year),old=byKey.get(z.r+'|'+(Number(z.year)-1));assert.equal(z.x,now.v);assert(Math.abs(z.y-(now.v-old.v))<1e-8)}
+      for(const z of peer){const v=expected.filter(x=>x.g===z.g&&x.y===z.year).map(x=>x.v).sort((a,b)=>a-b),n=v.length;assert(n>=3);assert(Math.abs(z.y-(z.x-(v[Math.floor((n-1)/2)]+v[Math.floor(n/2)])/2))<1e-8)}
+      for(const z of population){assert.equal(z.x,pop.years[z.year][z.r]);assert.equal(z.y,byKey.get(z.r+'|'+z.year).v)}
+      for(const z of trend){const rows=expected.filter(x=>x.r===z.r),n=rows.length;assert(n>=3);const mx=rows.reduce((s,x)=>s+Number(x.y),0)/n,my=rows.reduce((s,x)=>s+x.v,0)/n;assert(Math.abs(z.x-my)<1e-8);assert(Math.abs(z.y-rows.reduce((s,x)=>s+(Number(x.y)-mx)*(x.v-my),0)/rows.reduce((s,x)=>s+(Number(x.y)-mx)**2,0))<1e-8)}
+      assert.equal(new Set(trend.map(z=>z.r)).size,trend.length);
+      await page.locator('#axisScale').selectOption('fixed');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('axisScale')==='fixed');
+      assert.equal((await extra('annual')).length,annual.length);
+      await page.locator('#axisScale').selectOption('auto');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('axisScale')==='auto');
       const order=(a,b)=>(a.y+a.r).localeCompare(b.y+b.r);
       assert.deepEqual(actual.sort(order),expected.sort(order));
       await page.locator('#reference').selectOption('mean');
@@ -80,6 +96,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#legend button[data-group="B3"]').click();
       assert.equal(await points.filter({has:page.locator('[data-group="B3"]')}).count(),0);
       assert(!(await read()).some(z=>z.g==='B3'));
+      for(const id of ['annual','peer','population','trend'])assert(!(await extra(id)).some(z=>z.g==='B3'));
       await page.locator('#legend button[data-group="B3"]').click();
       assert.equal(await points.count(),actual.length);
    }
