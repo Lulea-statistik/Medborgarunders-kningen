@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const pages=['index.html','ranking.html','trends.html','background.html','gender.html','age.html','income.html','locality.html','summary.html'];
+const pages=['index.html','ranking.html','trends.html','background.html','gender.html','age.html','income.html','locality.html','summary.html','skr.html'];
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const catalog=JSON.parse(fs.readFileSync('site-data/catalog.json','utf8'));
@@ -54,6 +54,34 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    for(const table of await page.locator('table').all()){
       const headers=table.locator('thead th');
       if(await headers.count())assert.equal(await headers.count(),await table.locator('thead th[data-sort-ready="1"]').count());
+   }
+   if(name==='skr.html'){
+      const mapping=await page.evaluate(()=>window.SKR_GROUPS);
+      assert.equal(Object.keys(mapping.municipalities).length,290);
+      assert.equal(mapping.municipalities['2580'],'B3');
+      assert.equal(mapping.municipalities['2582'],'B5');
+      assert.deepEqual(Object.keys(mapping.municipalities).sort(),Object.keys(catalog.regions).filter(c=>/^(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}$/.test(c)&&!c.endsWith('00')).sort());
+      const points=page.locator('#scatter circle.skr-point');
+      const read=()=>points.evaluateAll(gs=>gs.map(g=>({r:g.dataset.region,y:g.dataset.year,g:g.dataset.group,v:Number(g.dataset.value),d:Number(g.dataset.deviation),ref:Number(g.dataset.reference)})));
+      const actual=await read(),q=catalog.questions[await page.locator('#question').inputValue()];
+      const expected=[];
+      for(const y of catalog.years){
+        const cube=JSON.parse(fs.readFileSync('site-data/'+q.files[y],'utf8')),i=cube.backgrounds.indexOf('000');
+        const rows=Object.entries(cube.regions).filter(([r,o])=>mapping.municipalities[r]&&Number.isFinite(o.result?.[i])).map(([r,o])=>({r,v:o.result[i]}));
+        const values=rows.map(z=>z.v).sort((a,b)=>a-b),n=values.length,ref=(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
+        for(const z of rows)expected.push({r:z.r,y,g:mapping.municipalities[z.r],v:z.v,d:z.v-ref,ref});
+      }
+      const order=(a,b)=>(a.y+a.r).localeCompare(b.y+b.r);
+      assert.deepEqual(actual.sort(order),expected.sort(order));
+      await page.locator('#reference').selectOption('mean');
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='mean');
+      const means=await read();
+      for(const y of catalog.years){const rows=means.filter(z=>z.y===y);assert(Math.abs(rows.reduce((a,z)=>a+z.d,0))<1e-6)}
+      await page.locator('#legend button[data-group="B3"]').click();
+      assert.equal(await points.filter({has:page.locator('[data-group="B3"]')}).count(),0);
+      assert(!(await read()).some(z=>z.g==='B3'));
+      await page.locator('#legend button[data-group="B3"]').click();
+      assert.equal(await points.count(),actual.length);
    }
    if(name==='index.html'){
       const themes=await page.locator('#rows tr').evaluateAll(rs=>rs.map(r=>({n:r.cells.length,theme:r.cells[0].dataset.theme,label:r.cells[0].textContent,color:r.cells[0].style.backgroundColor,question:r.cells[1].textContent})));
@@ -119,7 +147,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await names.click();const ns=await rows.evaluateAll(rs=>rs.map(r=>r.cells[1].textContent));assert(ns.every((v,i)=>!i||ns[i-1].localeCompare(v,'sv-SE',{numeric:true,sensitivity:'base'})<=0));
       await names.click();assert.equal(await names.getAttribute('aria-sort'),'descending');
    }
-   assert.equal(await page.locator('nav a[href$=".html"]').count(),9);
+   assert.equal(await page.locator('nav a[href$=".html"]').count(),10);
    for(const link of await page.locator('nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))if(link.endsWith('.html'))assert(pages.includes(link),link);
    const year=page.locator('#year');
    if(await year.count()){
