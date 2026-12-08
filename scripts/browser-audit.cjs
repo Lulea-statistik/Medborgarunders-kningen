@@ -29,6 +29,25 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    }
    await snapshot('initial');
    assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'44');
+   assert.equal(await page.locator('html').getAttribute('data-panel-controls-version'),'49');
+   assert.equal(await page.locator('main > section > h2').count(),await page.locator('main > section > h2 .panel-controls').count());
+   for(const panel of await page.locator('main > section.managed-panel:visible').all()){
+      const toggle=panel.locator(':scope > h2 .collapse-toggle');
+      const body=panel.locator(':scope > .collapse-content');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      assert.equal(await body.isVisible(),false);
+      await toggle.click();
+      assert.equal(await body.isVisible(),true);
+   }
+   const firstPanel=page.locator('main > section.managed-panel:visible').first();
+   const panelFocus=firstPanel.locator(':scope > h2 .panel-focus');
+   await panelFocus.click();
+   await page.waitForFunction(()=>!!document.fullscreenElement||!!document.querySelector('.panel-focus-fallback'));
+   assert.equal(await panelFocus.getAttribute('aria-pressed'),'true');
+   await panelFocus.click();
+   await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.panel-focus-fallback'));
+   assert.equal(await panelFocus.getAttribute('aria-pressed'),'false');
    assert(await page.locator('thead th .sort-indicator').count()>0);
    await page.waitForFunction(()=>[...document.querySelectorAll('table thead th')].every(h=>h.dataset.sortReady==='1'));
    // Verify every rendered table has interactive headers, including dynamic matrices.
