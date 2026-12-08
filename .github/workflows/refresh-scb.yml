@@ -43,6 +43,17 @@ jobs:
           run-id: 47117588182
           github-token: ${{ github.token }}
           path: data
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: github-pages
+          run-id: 47876195769
+          github-token: ${{ github.token }}
+          path: bootstrap-pages
+      - if: steps.archive.outputs.exists == 'false'
+        run: |
+          tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
+          cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: |
           if [[ "$FULL_REFRESH" == 1 ]]; then python scripts/download.py --full; else python scripts/download.py; fi
           python scripts/validate.py --offline
