@@ -1,4 +1,4 @@
-import json, math, collections, urllib.request, urllib.parse
+import argparse, json, math, collections, urllib.request, urllib.parse
 from pathlib import Path
 from download import codes, at, post_data
 
@@ -9,6 +9,9 @@ def cell(ds, coord):
         i=i*n+codes(ds["dimension"][d]).index(coord[d])
     return at(ds["value"],i)
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--offline',action='store_true')
+    args=parser.parse_args()
     root=Path("data")
     manifest=load(root/"manifest.json")
     inventory=load(root/"inventory.json")
@@ -39,7 +42,7 @@ def main():
             if d in ("Region","MedBakgrund","ContentsCode"):
                 cat=ds["dimension"][d]["category"]
                 labels.setdefault(entry["table"],{})[d]=cat.get("label",{})
-        if entry["table"]=="TAB4470" and entry["question"]==next(e["question"] for e in manifest if e["table"]=="TAB4470"):
+        if not args.offline and entry["table"]=="TAB4470" and entry["question"]==next(e["question"] for e in manifest if e["table"]=="TAB4470"):
             sel={d:codes(ds["dimension"][d]) for d in dims}
             sel["Region"]=["2580"]
             check=post_data(entry["table"],sel)
