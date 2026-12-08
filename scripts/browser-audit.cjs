@@ -66,6 +66,22 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert(names.every((v,i)=>!i||names[i-1].localeCompare(v,'sv-SE',{numeric:true,sensitivity:'base'})<=0));
    }
    if(name==='ranking.html'){
+      async function verifyMunicipalChart(){
+        const bars=await page.locator('#municipalPlot .municipal-hit').evaluateAll(gs=>gs.map(g=>({region:g.dataset.region,value:Number(g.dataset.value),rank:Number(g.dataset.rank),highlight:!!g.querySelector('.municipal-bar.lulea'),label:g.getAttribute('aria-label')})));
+        const table=await page.locator('#ranking tr').evaluateAll(rs=>rs.map(r=>({value:Number(r.cells[2].dataset.sortValue),rank:Number(r.cells[0].textContent)})));
+        assert(bars.length>0);
+        assert.deepEqual(bars.map(({value,rank})=>({value,rank})),table);
+        assert.equal(new Set(bars.map(x=>x.region)).size,bars.length);
+        assert(bars.every(x=>x.highlight===(x.region==='2580')&&x.label.includes('Percentil:')));
+        assert.equal(await page.locator('#municipalChart').evaluate(e=>e.scrollHeight<=e.clientHeight&&e.scrollWidth<=e.clientWidth),true);
+        return bars;
+      }
+      const initialBars=await verifyMunicipalChart();
+      const firstBar=page.locator('#municipalPlot .municipal-hit').first();
+      await firstBar.focus();
+      assert(await page.locator('#municipalTooltip').isVisible());
+      assert((await page.locator('#municipalTooltip').textContent()).includes('Placering:'));
+      await firstBar.evaluate(e=>e.blur());
       const history=page.locator('#history tr');
       const profiles=await history.evaluateAll(rs=>rs.map(r=>({rank:r.cells[1].textContent,rankPos:r.cells[1].querySelector('.position-marker')?.style.left,pct:r.cells[4].textContent,pctPos:r.cells[4].querySelector('.position-marker')?.style.left})));
       assert(profiles.some(x=>x.rankPos&&x.pctPos));
@@ -75,6 +91,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       }
       await page.locator('#direction').selectOption('asc');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('direction')==='asc');
+      const ascendingBars=await verifyMunicipalChart();
+      assert(ascendingBars.every((x,i)=>!i||x.value>=ascendingBars[i-1].value));
+      assert.equal(ascendingBars.length,initialBars.length);
       assert(await page.locator('#history td:nth-child(2) .position-track[data-direction="asc"]').count()>0);
       assert(await page.locator('#history td:nth-child(5) .position-track[data-direction="desc"]').count()>0);
       await page.locator('#direction').selectOption('desc');
@@ -111,6 +130,11 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await region.locator('.search-options button').filter({hasText:/Boden/}).first().click();
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('region')==='2582',{},{timeout:180000});
    await snapshot('region_change_to_boden');
+   if(name==='ranking.html'){
+      assert.equal(await page.locator('#municipalPlot .municipal-hit').count(),await page.locator('#ranking tr').count());
+      assert.equal(await page.locator('#municipalPlot .municipal-hit:not([data-region="2580"]) .lulea').count(),0);
+      assert.equal(await page.locator('#municipalPlot [data-region="2580"] .lulea').count(),await page.locator('#municipalPlot [data-region="2580"]').count());
+   }
    await region.locator('.search-toggle').click();
    await region.locator('input').fill('Luleå');
    await region.locator('.search-options button').filter({hasText:/Luleå/}).first().click();
