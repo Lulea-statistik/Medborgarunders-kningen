@@ -2,10 +2,21 @@ name: Refresh SCB citizen survey
 on:
   workflow_dispatch:
     inputs:
+      rebuild:
+        description: Rebuild from archived raw data without SCB requests
+        type: boolean
+        default: false
       full:
         description: Re-download all historical survey and population data
         type: boolean
         default: false
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_site.py'
+      - 'scripts/population.py'
+      - 'scripts/lulea_findings.py'
+      - 'scripts/statistics_audit.py'
   schedule:
     - cron: '25 5 * * 1'
 permissions:
@@ -55,7 +66,14 @@ jobs:
           tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
           cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: |
-          if [[ "$FULL_REFRESH" == 1 ]]; then python scripts/download.py --full; else python scripts/download.py; fi
+          if [[ "${{ inputs.rebuild }}" == true || "${{ github.event_name }}" == push ]]; then
+            [[ "$FULL_REFRESH" != 1 ]]
+            export OFFLINE_DATA=1
+          elif [[ "$FULL_REFRESH" == 1 ]]; then
+            python scripts/download.py --full
+          else
+            python scripts/download.py
+          fi
           python scripts/validate.py --offline
           python scripts/build_site.py
           python scripts/statistics_audit.py
