@@ -1,4 +1,4 @@
-import itertools,re,json
+import itertools,re,json,os
 from pathlib import Path
 from inventory import get,V2
 from download import codes,at,post_data
@@ -9,10 +9,13 @@ def municipal(r):
 def norm(s): return " ".join(s.casefold().split())
 
 def fetch_population(catalog,out):
-    result={}
-    sources={}
-    for tid,years in [("TAB628",catalog["years"])]:
+    cache=Path('data/population-cache.json')
+    saved=json.loads(cache.read_text()) if cache.exists() and os.environ.get('FULL_REFRESH')!='1' else {'years':{},'sources':{}}
+    result={y:v for y,v in saved['years'].items() if y in catalog['years']}
+    sources={y:v for y,v in saved['sources'].items() if y in result}
+    for tid,years in [("TAB628",[y for y in catalog["years"] if y not in result])]:
         if not years: continue
+        if os.environ.get('OFFLINE_DATA')=='1': raise RuntimeError('Befolkningsdata saknas i arkivet')
         meta=get(V2+"/tables/"+tid+"/metadata?lang=sv")
         dims=meta["id"]
         assert set(dims)=={"Region","Kon","ContentsCode","Tid"},(tid,dims)
@@ -44,5 +47,6 @@ def fetch_population(catalog,out):
             sources[y]=tid
             print("Population",y,tid,len(result[y]),"Lulea",result[y]["2580"])
     assert set(result)==set(catalog["years"])
+    cache.write_text(json.dumps({"years":result,"sources":sources},ensure_ascii=False),encoding="utf-8")
     path=Path(out)/"population.json"
     path.write_text(json.dumps({"years":result,"sources":sources,"reference":"31 december"},ensure_ascii=False),encoding="utf-8")

@@ -1,4 +1,4 @@
-import json, math, itertools, urllib.parse, urllib.request, urllib.error, time
+import argparse, json, math, itertools, urllib.parse, urllib.request, urllib.error, time
 from pathlib import Path
 from inventory import get, V2, main as inventory
 
@@ -28,6 +28,11 @@ def post_data(tid, sel):
             time.sleep(2**attempt)
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--full",action="store_true")
+    args=parser.parse_args()
+    root=Path("data")
+    old={ (e["table"],e["year"],e["question"]):e for e in json.loads((root/"manifest.json").read_text()) } if (root/"manifest.json").exists() and not args.full else {}
     inventory()
     records=json.loads(Path("data/inventory.json").read_text())
     manifest=[]
@@ -41,6 +46,11 @@ def main():
         for year in vals[time]:
             if not year.isdigit() or int(year)<2021: continue
             for q in vals[question]:
+                key=(tid,year,q)
+                previous=old.get(key)
+                if previous and (root/previous["path"]).is_file():
+                    manifest.append(previous)
+                    continue
                 sel={**vals,time:[year],question:[q]}
                 n=math.prod(map(len,sel.values()))
                 if n>150000: raise ValueError(f"{tid}: för stort uttag {n}")
@@ -57,5 +67,6 @@ def main():
                 manifest.append({"table":tid,"year":year,"question":q,"path":f"{tid}/{filename}","cells":n,"nonmissing":nonnull})
                 print(tid,year,q,n,nonnull,flush=True)
     Path("data/manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
+    print("Reused:",sum(e==old.get((e['table'],e['year'],e['question'])) for e in manifest))
     print("Uttag:",len(manifest),"Celler:",sum(x["cells"] for x in manifest),"Publicerade:",sum(x["nonmissing"] for x in manifest))
 if __name__=="__main__": main()

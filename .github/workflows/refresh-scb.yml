@@ -1,19 +1,30 @@
 name: Refresh SCB citizen survey
 on:
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild from archived raw data without SCB requests
+        type: boolean
+        default: false
+      full:
+        description: Re-download all historical survey and population data
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
-      - '**.html'
-      - 'shared-ui.*'
-      - 'scripts/**'
       - '.github/workflows/refresh-scb.yml'
+      - 'scripts/build_site.py'
+      - 'scripts/population.py'
+      - 'scripts/lulea_findings.py'
+      - 'scripts/statistics_audit.py'
   schedule:
     - cron: '25 5 * * 1'
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
+  actions: read
 concurrency:
   group: citizen-survey-pages
   cancel-in-progress: false
@@ -21,6 +32,9 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FULL_REFRESH: ${{ inputs.full && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,10 +43,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - id: archive
+        run: |
+          tag=$(gh release list --limit 100 --json tagName,isDraft,isPrerelease --jq '[.[] | select(.isDraft == false and .isPrerelease == false and (.tagName | startswith("survey-data-")))][0].tagName // empty')
+          echo "exists=$([[ -n "$tag" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$tag" ]]; then bash scripts/restore_data.sh raw; fi
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: scb-data
+          run-id: 47117588182
+          github-token: ${{ github.token }}
+          path: data
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: github-pages
+          run-id: 47876195769
+          github-token: ${{ github.token }}
+          path: bootstrap-pages
+      - if: steps.archive.outputs.exists == 'false'
+        run: |
+          tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
+          cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: |
-          rm -rf data
-          python scripts/download.py
-          python scripts/validate.py
+          if [[ "${{ inputs.rebuild }}" == true || "${{ github.event_name }}" == push ]]; then
+            [[ "$FULL_REFRESH" != 1 ]]
+            export OFFLINE_DATA=1
+          elif [[ "$FULL_REFRESH" == 1 ]]; then
+            python scripts/download.py --full
+          else
+            python scripts/download.py
+          fi
+          python scripts/validate.py --offline
           python scripts/build_site.py
           python scripts/statistics_audit.py
           python scripts/lulea_findings.py
@@ -46,6 +89,7 @@ jobs:
         with:
           name: refresh-audit
           path: audit/
+      - run: bash scripts/archive_data.sh
       - run: |
           mkdir -p public
           cp *.html shared-ui.css shared-ui.js public/
