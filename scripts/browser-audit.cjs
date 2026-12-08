@@ -100,6 +100,27 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#legend button[data-group="B3"]').click();
       assert.equal(await points.count(),actual.length);
    }
+   if(['gender.html','age.html','income.html','locality.html'].includes(name)){
+      const icon=page.locator('#rows .history-icon').first(),key=await icon.getAttribute('data-question');
+      const before=await page.locator('#question').inputValue(),url=page.url();
+      await icon.click();
+      await page.waitForFunction(()=>document.querySelector('#historyDialog').open&&document.querySelectorAll('#popupRows tr').length>0);
+      assert.equal(await page.locator('#popupTitle').textContent(),catalog.questions[key].label);
+      const popup=await page.locator('#popupRows tr').allTextContents();
+      assert.equal(popup.length,catalog.years.length);
+      assert.equal(await page.locator('#popupChart > div').count(),catalog.years.length);
+      assert.equal(await page.locator('#question').inputValue(),before);
+      assert.equal(page.url(),url);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#historyDialog').isVisible(),false);
+      await page.locator('#question').selectOption(key);
+      await page.waitForFunction(k=>new URLSearchParams(location.search).get('question')===k,key);
+      assert.deepEqual(await page.locator('#historyRows tr').allTextContents(),popup);
+      await icon.click();
+      await page.waitForFunction(()=>document.querySelectorAll('#popupRows tr').length>0);
+      await page.locator('#popupClose').click();
+      assert.equal(await page.locator('#historyDialog').isVisible(),false);
+   }
    if(name==='index.html'){
       const themes=await page.locator('#rows tr').evaluateAll(rs=>rs.map(r=>({n:r.cells.length,theme:r.cells[0].dataset.theme,label:r.cells[0].textContent,color:r.cells[0].style.backgroundColor,question:r.cells[1].textContent})));
       assert(themes.length>0);
