@@ -179,6 +179,27 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='TAB4470',{},{timeout:180000});
    await snapshot('theme_change');
    assert.equal(await page.locator('#region').inputValue(),'2580');
+   const intervalGroups={'gender.html':['000','020','010'],'age.html':['000','030','040','050','060'],'income.html':['000','170','180','190'],'locality.html':['000','100','110','120']};
+   if(intervalGroups[name]){
+      const selected=await page.evaluate(()=>Object.fromEntries(['region','year','question'].map(k=>[k,document.getElementById(k).value])));
+      const q=catalog.questions[selected.question];
+      const cube=JSON.parse(fs.readFileSync('site-data/'+q.files[selected.year],'utf8'));
+      const row=cube.regions[selected.region];
+      const result=b=>{const i=cube.backgrounds.indexOf(b);return [row?.result?.[i]??null,row?.uncertainty?.[i]??null]};
+      const ref=result('000');
+      const groups=page.locator('#intervalChart svg g[data-background]');
+      assert.deepEqual(await groups.evaluateAll(gs=>gs.map(g=>g.dataset.background)),intervalGroups[name]);
+      for(const b of intervalGroups[name]){
+        const [v,u]=result(b),[t,tu]=ref;
+        const expected=b==='000'?'reference':![v,u,t,tu].every(Number.isFinite)?'missing':v-u>t+tu+1e-9?'above':v+u<t-tu-1e-9?'below':'overlap';
+        const g=page.locator('#intervalChart g[data-background="'+b+'"]');
+        assert.equal(await g.getAttribute('data-interval'),expected);
+        assert.equal(await g.locator('circle').count(),Number.isFinite(v)?1:0);
+        if(Number.isFinite(v))assert(Math.abs(Number(await g.locator('circle').getAttribute('cx'))-(300+Math.max(0,Math.min(100,v))*5.2))<1e-6);
+        assert.equal(await g.locator('line').count(),Number.isFinite(v)&&Number.isFinite(u)?3:0);
+      }
+      assert((await page.locator('#intervalQuestion').textContent()).includes(q.label));
+   }
    const region=page.locator('.search-wrap').filter({has:page.locator('#region')});
    start=performance.now();
    await region.locator('.search-toggle').click();
