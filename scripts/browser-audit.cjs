@@ -245,7 +245,22 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await region.locator('input').press('Escape');
    assert.equal(await region.locator('.search-panel').isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));
+   if(['trends.html','background.html','gender.html','age.html','income.html','locality.html','summary.html','skr.html'].includes(name)){
+      assert((await page.locator('.unit-note').textContent()).includes('procentenheter'));
+      assert(!/\bpp\b/.test(await page.locator('main').innerText()));
+   }
    if(name==='summary.html'){
+      const state=await page.evaluate(()=>Object.fromEntries(['region','year','from','reference'].map(k=>[k,document.getElementById(k).value])));
+      const cur=JSON.parse(fs.readFileSync('site-data/summary/'+state.year+'.json','utf8')),prev=JSON.parse(fs.readFileSync('site-data/summary/'+state.from+'.json','utf8'));
+      const visual=await page.locator('#rows tr').evaluateAll(rs=>rs.map(r=>({key:r.dataset.question,n:r.cells.length,theme:r.cells[0].dataset.theme,color:r.cells[0].style.backgroundColor,values:[2,3,5,6,9].map(i=>r.cells[i].dataset.sortValue??null),profiles:[2,3,5,6,9].map(i=>!!r.cells[i].querySelector('.summary-track'))})));
+      assert(visual.length>0);
+      for(const row of visual){
+        assert.equal(row.n,12);assert.equal(row.theme,catalog.questions[row.key].table);assert(row.color);
+        const x=cur[row.key],v=x?.values[state.region]??null,old=prev[row.key]?.values[state.region]??null,med=x?.median??null;
+        const expected=[v,med,v!==null&&med!==null?v-med:null,v===null?null:1+Object.values(x.values).filter(z=>z>v).length,v!==null&&old!==null&&state.from!==state.year&&!/korruption/i.test(catalog.questions[row.key].label)?v-old:null];
+        assert.deepEqual(row.values,expected.map(v=>v===null?null:String(v)));
+        assert.deepEqual(row.profiles,expected.map(Number.isFinite));
+      }
       const sections=page.locator('section[data-collapse]');
       assert.equal(await sections.count(),7);
       const toggle=page.locator('section[data-collapse="top"] .collapse-toggle');
