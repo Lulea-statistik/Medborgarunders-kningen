@@ -1,0 +1,82 @@
+name: Publish citizen survey website
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '**.html'
+      - 'shared-ui.*'
+      - 'scripts/browser-audit.cjs'
+      - '.github/workflows/publish-site.yml'
+      - 'scripts/restore_data.sh'
+  push:
+    branches: [main]
+    paths:
+      - '**.html'
+      - 'shared-ui.*'
+      - 'scripts/browser-audit.cjs'
+      - '.github/workflows/publish-site.yml'
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('survey-preview-{0}', github.ref) || 'citizen-survey-pages' }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: archive
+        run: |
+          tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("survey-data-"))][0].tagName // empty')
+          echo "exists=$([[ -n "$tag" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$tag" ]]; then bash scripts/restore_data.sh site; fi
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: github-pages
+          run-id: 47876195769
+          github-token: ${{ github.token }}
+          path: bootstrap-pages
+      - if: steps.archive.outputs.exists == 'false'
+        run: |
+          tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
+          rm -rf site-data
+          mv bootstrap-pages/site-data site-data
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p audit/screenshots
+          python -m http.server 8000 --bind 127.0.0.1 > audit/server.log 2>&1 &
+          node scripts/browser-audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-audit
+          path: audit/
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p public
+          cp *.html shared-ui.css shared-ui.js public/
+          cp -r site-data public/
+          touch public/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: public
+  deploy:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
