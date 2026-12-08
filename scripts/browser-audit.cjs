@@ -77,6 +77,17 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
         return bars;
       }
       const initialBars=await verifyMunicipalChart();
+      async function verifyNational(){
+        const p=await page.evaluate(()=>Object.fromEntries(['year','question','background','theme','region'].map(k=>[k,document.getElementById(k).value])));
+        const q=catalog.questions[p.question];
+        const cube=JSON.parse(fs.readFileSync('site-data/'+q.files[p.year],'utf8'));
+        const value=cube.regions['00']?.result?.[cube.backgrounds.indexOf(p.background)];
+        const national=page.locator('#municipalPlot .national-hit');
+        assert.equal(await national.count(),Number.isFinite(value)?1:0);
+        if(Number.isFinite(value))assert.equal(Number(await national.getAttribute('data-value')),value);
+        assert.equal(await page.locator('#municipalChartTitle').textContent(),catalog.tables[q.table]+': '+q.label.trim().charAt(0).toLocaleUpperCase('sv-SE')+q.label.trim().slice(1));
+      }
+      await verifyNational();
       const firstBar=page.locator('#municipalPlot .municipal-hit').first();
       await firstBar.focus();
       assert(await page.locator('#municipalTooltip').isVisible());
@@ -134,6 +145,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await page.locator('#municipalPlot .municipal-hit').count(),await page.locator('#ranking tr').count());
       assert.equal(await page.locator('#municipalPlot .municipal-hit:not([data-region="2580"]) .lulea').count(),0);
       assert.equal(await page.locator('#municipalPlot [data-region="2580"] .lulea').count(),await page.locator('#municipalPlot [data-region="2580"]').count());
+      assert.equal(await page.locator('#municipalPlot [data-region="2582"] .selected').count(),await page.locator('#municipalPlot [data-region="2582"]').count());
+      assert(await page.locator('#selectedLegend').isVisible());
    }
    await region.locator('.search-toggle').click();
    await region.locator('input').fill('Luleå');
