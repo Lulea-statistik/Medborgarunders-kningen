@@ -4,7 +4,7 @@
 .municipal-chart{position:relative;width:100%;height:520px;overflow:hidden}.municipal-chart svg{display:block;width:100%;height:100%}.municipal-chart .municipal-bar{fill:#8fa4b4}.municipal-chart .municipal-bar.lulea{fill:#b34038}.municipal-chart g:focus .municipal-bar,.municipal-chart g:hover .municipal-bar{stroke:#17364b;stroke-width:1}.municipal-chart-tooltip{position:absolute;pointer-events:none;background:#17364b;color:white;border-radius:4px;padding:8px 10px;font-size:13px;white-space:pre-line;max-width:95%;z-index:1}.municipal-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.municipal-legend span:before{content:'';display:inline-block;width:12px;height:12px;background:#8fa4b4;margin-right:6px}.municipal-legend span:first-child:before{background:#b34038}.managed-panel:fullscreen .municipal-chart,.managed-panel.panel-focus-fallback .municipal-chart{height:calc(100vh - 180px);min-height:200px}@media(max-width:650px){.municipal-chart{height:440px}}
 .municipal-chart .municipal-bar.selected{fill:#245ca6}.municipal-chart .municipal-bar.national{fill:#25815b}#selectedLegend:before{background:#245ca6}#nationalLegend:before{background:#25815b}
 .skr-legend{display:flex;flex-wrap:wrap;gap:8px 14px}.skr-legend button{background:white;border:1px solid #d5dce2;border-radius:4px;text-align:left;color:#203040}.skr-legend button[aria-pressed=false]{opacity:.45}.skr-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}.skr-point{cursor:crosshair}.skr-point:focus{stroke:#172b3a;stroke-width:3;outline:none}.skr-detail{min-height:44px;background:#edf2f6;padding:10px;border-radius:4px}.skr-plot{width:100%;display:block;max-height:68vh}
-</style><link rel="stylesheet" href="shared-ui.css?v=49"><link rel="icon" type="image/x-icon" href="https://lulea-statistik.github.io/BR-brottsstatistik/kommun-favicon.ico?v=2"></head><body><header><div class="brand-heading"><img src="https://lulea-statistik.github.io/BR-brottsstatistik/lulea-kommun-mark.png?v=3" alt="Luleå kommun"><h1>Luleå kommun · Medborgarundersökningen</h1></div><p>SKR:s kommungrupper</p><nav><a href="summary.html">Samlad analys</a> <a href="index.html">Översikt</a> <a href="ranking.html">Kommunranking</a> <a href="trends.html">Andelar och tidsserier</a> <a href="background.html">Medborgarnas bakgrund</a> <a href="gender.html">Könsskillnader</a> <a href="age.html">Åldersskillnader</a> <a href="income.html">Inkomstskillnader</a> <a href="locality.html">Tätortsskillnader</a> <a href="skr.html">SKR:s kommungrupper</a></nav></header><main><div class="filters"><label>Kommun att framhäva<select id="region"></select></label><label>År<select id="year"></select></label><label>Ämne<select id="theme"></select></label><label>Fråga<select id="question"></select></label><label>Referensvärde<select id="reference"><option value="median">Kommunmedian</option><option value="mean">Kommunmedel</option></select></label></div><section id="scatterSection"><h2><span id="scatterTitle">Resultat och avvikelse</span></h2><p id="status" role="status">Laddar metadata…</p><div id="legend" class="skr-legend"></div><p class="muted">Klicka på en kommungrupp för att visa/dölja dess punkter. Luleå och vald kommun har större punkter med kontur. För muspekaren över en punkt eller använd tangentbordsfokus.</p><div id="scatter"></div><p id="pointDetail" class="skr-detail" aria-live="polite">Välj en punkt för detaljer.</p></section><section><h2>Årsvisa referensvärden</h2><div class="scroll"><table><thead><tr><th>År</th><th>Antal kommuner</th><th>Medel (%)</th><th>Median (%)</th></tr></thead><tbody id="references"></tbody></table></div></section><section><h2>Framhävd kommun över tid</h2><div class="scroll"><table><thead><tr><th>Kommun</th><th>År</th><th>Kommungrupp</th><th>Andel (%)</th><th>Avvikelse (pp)</th></tr></thead><tbody id="history"></tbody></table></div></section><section><h2>Metod och källa</h2><p>En punkt är en kommun och ett undersökningsår, för vald fråga och bakgrund Samtliga. Referensen är oviktad median eller medelvärde av kommuner med publicerat resultat samma år, inklusive den egna kommunen. Riket ingår inte. Gruppfilter påverkar endast visningen, inte referensvärdet. Samma SKR-indelning 2023 används även för 2021–2022 för jämförbara grupper. Saknade resultat visas inte. Korruptionsfrågor med ändrad formulering hålls isär enligt SCB:s frågekoder. X och Y är matematiskt beroende: för ett givet år är Y = X minus referensen; diagonala band är därför inte belägg för ett oberoende samband.</p><p>Källa: <a href="https://skr.se/kommunerochregioner/kommungruppsindelning.8281.html">SKR:s kommungruppsindelning 2023</a>, bilaga 1, tabell 12; SCB:s medborgarundersökning (arkiverade årsdata). Resultatmått: andel höga betyg, inklusive verifierade komplement.</p></section></main><script>window.SKR_GROUPS={
+</style><link rel="stylesheet" href="shared-ui.css?v=49"><link rel="icon" type="image/x-icon" href="https://lulea-statistik.github.io/BR-brottsstatistik/kommun-favicon.ico?v=2"></head><body><header><div class="brand-heading"><img src="https://lulea-statistik.github.io/BR-brottsstatistik/lulea-kommun-mark.png?v=3" alt="Luleå kommun"><h1>Luleå kommun · Medborgarundersökningen</h1></div><p>SKR:s kommungrupper</p><nav><a href="summary.html">Samlad analys</a> <a href="index.html">Översikt</a> <a href="ranking.html">Kommunranking</a> <a href="trends.html">Andelar och tidsserier</a> <a href="background.html">Medborgarnas bakgrund</a> <a href="gender.html">Könsskillnader</a> <a href="age.html">Åldersskillnader</a> <a href="income.html">Inkomstskillnader</a> <a href="locality.html">Tätortsskillnader</a> <a href="skr.html">SKR:s kommungrupper</a></nav></header><main><div class="filters"><label>Kommun att framhäva<select id="region"></select></label><label>År<select id="year"></select></label><label>Ämne<select id="theme"></select></label><label>Fråga<select id="question"></select></label><label>Referensvärde<select id="reference"><option value="median">Kommunmedian</option><option value="mean">Kommunmedel</option></select></label><label>Axelskala<select id="axisScale"><option value="auto">Automatisk</option><option value="fixed">Fast</option></select></label></div><section id="scatterSection"><h2><span id="scatterTitle">Resultat och avvikelse</span></h2><p id="status" role="status">Laddar metadata…</p><div id="legend" class="skr-legend"></div><p class="muted">Klicka på en kommungrupp för att visa/dölja dess punkter. Luleå och vald kommun har större punkter med kontur. För muspekaren över en punkt eller använd tangentbordsfokus.</p><div id="scatter"></div><p id="pointDetail" class="skr-detail" aria-live="polite">Välj en punkt för detaljer.</p></section><section id="annualSection"><h2>Resultat och förändring från föregående år</h2><p class="muted">X: årets andel. Y: skillnad mot exakt föregående års resultat för samma kommun. År utan matchat föregående år utgår. Korruptionsfrågor undantas från tidsjämförelser på grund av ändrad formulering.</p><p id="annualStatus" role="status"></p><div id="annualPlot"></div><p id="annualDetail" class="skr-detail" aria-live="polite">Välj en punkt för detaljer.</p></section><section id="peerSection"><h2>Resultat och avvikelse från egen kommungrupp</h2><p class="muted">Referensen beräknas för samma SKR-grupp och år, inklusive kommunen själv. Minst tre publicerade kommunvärden krävs. Axlarna är fortfarande matematiskt beroende.</p><p id="peerStatus" role="status"></p><div id="peerPlot"></div><p id="peerDetail" class="skr-detail" aria-live="polite">Välj en punkt för detaljer.</p></section><section id="populationSection"><h2>Kommunstorlek och resultat</h2><p class="muted">X: folkmängd 31 december samma år (logaritmisk skala). Y: andel höga betyg. Endast matchade värden.</p><p id="populationStatus" role="status"></p><div id="populationPlot"></div><p id="populationDetail" class="skr-detail" aria-live="polite">Välj en punkt för detaljer.</p></section><section id="trendSection"><h2>Historisk resultatnivå och långsiktig förändring</h2><p class="muted">En punkt per kommun. X: oviktat medel av tillgängliga årsresultat; Y: linjär OLS-trend i procentenheter per kalenderår. Minst tre observationer krävs. Detta är beskrivande, inte en prognos. Vid enskilt årsval visas ingen trend. Korruptionsfrågor undantas.</p><p id="trendStatus" role="status"></p><div id="trendPlot"></div><p id="trendDetail" class="skr-detail" aria-live="polite">Välj en punkt för detaljer.</p></section><section><h2>Årsvisa referensvärden</h2><div class="scroll"><table><thead><tr><th>År</th><th>Antal kommuner</th><th>Medel (%)</th><th>Median (%)</th></tr></thead><tbody id="references"></tbody></table></div></section><section><h2>Framhävd kommun över tid</h2><div class="scroll"><table><thead><tr><th>Kommun</th><th>År</th><th>Kommungrupp</th><th>Andel (%)</th><th>Avvikelse (pp)</th></tr></thead><tbody id="history"></tbody></table></div></section><section><h2>Metod och källa</h2><p>En punkt är en kommun och ett undersökningsår, för vald fråga och bakgrund Samtliga. Referensen är oviktad median eller medelvärde av kommuner med publicerat resultat samma år, inklusive den egna kommunen. Riket ingår inte. Gruppfilter påverkar endast visningen, inte referensvärdet. Samma SKR-indelning 2023 används även för 2021–2022 för jämförbara grupper. Saknade resultat visas inte. Korruptionsfrågor med ändrad formulering hålls isär enligt SCB:s frågekoder. X och Y är matematiskt beroende: för ett givet år är Y = X minus referensen; diagonala band är därför inte belägg för ett oberoende samband.</p><p>Källa: <a href="https://skr.se/kommunerochregioner/kommungruppsindelning.8281.html">SKR:s kommungruppsindelning 2023</a>, bilaga 1, tabell 12; SCB:s medborgarundersökning (arkiverade årsdata). Resultatmått: andel höga betyg, inklusive verifierade komplement.</p></section></main><script>window.SKR_GROUPS={
   "version": 2023,
   "source": "https://webbutik.skr.se/download/18.ef4ba7d1849a2f55db2898a/1669978414789/Kommungruppsindelning-2023.pdf#page=40",
   "source_table": "Bilaga 1, tabell 12, s. 38–47",
@@ -320,7 +320,7 @@ function fmt(v){return v==null?'–':Number(v).toLocaleString('sv-SE',{maximumFr
 
 
 const skr=window.SKR_GROUPS,colors={A1:'#8c3a97',A2:'#008c95',B3:'#245ca6',B4:'#519b43',B5:'#bc6c25',C6:'#dcad22',C7:'#b85891',C8:'#a63d40',C9:'#6759a5'};
-const hidden=new Set();let points=[],current=null;
+const hidden=new Set();let points=[],current=null,extraPlots={},populationData=null;
 function questions(def){opts('question',Object.fromEntries(Object.entries(cat.questions).filter(([k,q])=>!$('theme').value||q.table===$('theme').value).map(([k,q])=>[k,q.label])),def)}
 function addRow(id,values){const tr=$(id).insertRow();for(const v of values)tr.insertCell().textContent=v}
 function detail(p){$('pointDetail').textContent=cat.regions[p.r]+' · '+p.year+' · '+p.g+' '+skr.groups[p.g]+' · Andel: '+fmt(p.v)+' % · Referens: '+fmt(p.ref)+' % · Avvikelse: '+(p.d>0?'+':'')+fmt(p.d)+' pp'}
@@ -328,8 +328,8 @@ function plot(){
  if(!current)return;const p=current,visible=points.filter(z=>!hidden.has(z.g)),host=$('scatter');host.replaceChildren();
  const ns='http://www.w3.org/2000/svg',el=(tag,attrs={},label)=>{const a=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,String(v));if(label!==undefined)a.textContent=label;return a};
  const svg=el('svg',{viewBox:'0 0 1060 560',class:'skr-plot',role:'group','aria-label':'Spridningsdiagram med kommungruppsfärger'}),L=90,R=1020,T=24,B=490;
- const bound=Math.max(10,Math.ceil(Math.max(0,...points.map(z=>Math.abs(z.d)))/10)*10),X=v=>L+(R-L)*v/100,Y=v=>B-(B-T)*(v+bound)/(2*bound);
- for(let v=0;v<=100;v+=10){svg.append(el('line',{x1:X(v),x2:X(v),y1:T,y2:B,stroke:'#dce3e8'}),el('text',{x:X(v),y:B+20,'text-anchor':'middle','font-size':13,fill:'currentColor'},v+' %'))}
+ const bound=p.axisScale==='fixed'?100:Math.max(10,Math.ceil(Math.max(0,...points.map(z=>Math.abs(z.d)))/10)*10),xmin=p.axisScale==='fixed'||!points.length?0:Math.max(0,Math.floor(Math.min(...points.map(z=>z.v))/10)*10-10),xmax=p.axisScale==='fixed'||!points.length?100:Math.min(100,Math.ceil(Math.max(...points.map(z=>z.v))/10)*10+10),X=v=>L+(R-L)*(v-xmin)/(xmax-xmin),Y=v=>B-(B-T)*(v+bound)/(2*bound);
+ for(let v=xmin;v<=xmax;v+=10){svg.append(el('line',{x1:X(v),x2:X(v),y1:T,y2:B,stroke:'#dce3e8'}),el('text',{x:X(v),y:B+20,'text-anchor':'middle','font-size':13,fill:'currentColor'},v+' %'))}
  const step=bound>50?20:10;
  for(let v=-bound;v<=bound;v+=step){svg.append(el('line',{x1:L,x2:R,y1:Y(v),y2:Y(v),stroke:v===0?'#344b5b':'#dce3e8','stroke-width':v===0?2:1}),el('text',{x:L-9,y:Y(v)+4,'text-anchor':'end','font-size':13,fill:'currentColor'},(v>0?'+':'')+v))}
  if(bound%step!==0)svg.append(el('line',{x1:L,x2:R,y1:Y(0),y2:Y(0),stroke:'#344b5b','stroke-width':2}));
@@ -343,30 +343,101 @@ function plot(){
  if(!visible.length)svg.append(el('text',{x:550,y:250,'text-anchor':'middle','font-size':18},'Inga synliga resultat'));
  host.append(svg);$('status').textContent=visible.length+' av '+points.length+' kommun-år med publicerade värden · '+(p.year==='all'?'Alla år':p.year)+' · Samtliga';
  for(const button of $('legend').querySelectorAll('button'))button.setAttribute('aria-pressed',String(!hidden.has(button.dataset.group)));
+ for(const id of Object.keys(extraPlots))drawExtra(id,extraPlots[id]);
 }
+
+function buildExtra(cubes,years,p){
+ const all=new Map();
+ for(const [year,cube] of cubes){
+  const i=cube?.backgrounds.indexOf('000')??-1;
+  for(const [r,o] of Object.entries(cube?.regions||{})){
+   const v=o.result?.[i],g=skr.municipalities[r];
+   if(g&&Number.isFinite(v))all.set(r+'|'+year,{r,g,year,v});
+  }
+ }
+ const annual=[],peer=[],population=[],trend=[],byGroup=new Map(),byRegion=new Map();
+ const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+ for(const z of all.values()){
+  if(!years.includes(z.year))continue;
+  const key=z.g+'|'+z.year;
+  if(!byGroup.has(key))byGroup.set(key,[]);
+  byGroup.get(key).push(z.v);
+  if(!byRegion.has(z.r))byRegion.set(z.r,[]);
+  byRegion.get(z.r).push(z);
+  const old=all.get(z.r+'|'+(Number(z.year)-1));
+  if(old&&!/korruption/i.test(cat.questions[p.question].label))annual.push({...z,x:z.v,y:z.v-old.v,previous:old.v});
+  const pop=populationData?.years?.[z.year]?.[z.r];
+  if(Number.isFinite(pop)&&pop>0)population.push({...z,x:pop,y:z.v});
+ }
+ for(const z of all.values()){
+  if(!years.includes(z.year))continue;
+  const values=byGroup.get(z.g+'|'+z.year).slice().sort((a,b)=>a-b),n=values.length;
+  if(n<3)continue;
+  const ref=p.reference==='mean'?avg(values):(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
+  peer.push({...z,x:z.v,y:z.v-ref,ref,n});
+ }
+ if(years.length>1&&!/korruption/i.test(cat.questions[p.question].label))for(const rows of byRegion.values()){
+  if(rows.length<3)continue;
+  const xs=rows.map(z=>Number(z.year)),ys=rows.map(z=>z.v),mx=avg(xs),my=avg(ys);
+  const den=xs.reduce((s,x)=>s+(x-mx)**2,0);
+  if(den>0)trend.push({...rows[0],year:Math.min(...xs)+'–'+Math.max(...xs),x:my,y:xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0)/den,n:rows.length});
+ }
+ return {annual,peer,population,trend};
+}
+function drawExtra(id,data){
+ const p=current,host=$(id+'Plot'),status=$(id+'Status'),detail=$(id+'Detail');host.replaceChildren();
+ const visible=data.filter(z=>!hidden.has(z.g)),log=id==='population',fixed=p.axisScale==='fixed';
+ status.textContent=visible.length+' av '+data.length+(id==='trend'?' kommuner':' kommun-år')+' · '+(p.year==='all'?'Samtliga år':p.year);
+ detail.textContent='Välj en punkt för detaljer.';
+ if(!data.length){host.textContent=id==='trend'?'Minst tre årsresultat krävs för en trend.':'Inga matchade värden för aktuellt urval.';return}
+ const el=(tag,attrs={},label)=>{const a=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,String(v));if(label!==undefined)a.textContent=label;return a};
+ const svg=el('svg',{viewBox:'0 0 1060 560',class:'skr-plot',role:'group','aria-label':$(id+'Section').querySelector('h2').textContent}),L=90,R=1020,T=24,B=490;
+ const xvals=data.map(z=>log?Math.log10(z.x):z.x),yvals=data.map(z=>z.y);
+ const xmin=log?(fixed?Math.min(3,Math.floor(Math.min(...xvals))):Math.floor(Math.min(...xvals))):(fixed?0:Math.max(0,Math.floor(Math.min(...xvals)/10)*10-10));
+ const xmax=log?(fixed?Math.max(7,Math.ceil(Math.max(...xvals))):Math.max(xmin+1,Math.ceil(Math.max(...xvals)))):(fixed?100:Math.min(100,Math.ceil(Math.max(...xvals)/10)*10+10));
+ const bound=id==='trend'?(fixed?100:Math.max(1,Math.ceil(Math.max(...yvals.map(Math.abs))))):(fixed?100:Math.max(10,Math.ceil(Math.max(...yvals.map(Math.abs))/10)*10));
+ const ymin=log?(fixed?0:Math.max(0,Math.floor(Math.min(...yvals)/10)*10-10)):-bound;
+ const ymax=log?(fixed?100:Math.min(100,Math.ceil(Math.max(...yvals)/10)*10+10)):bound;
+ const X=v=>L+(R-L)*((log?Math.log10(v):v)-xmin)/(xmax-xmin),Y=v=>B-(B-T)*(v-ymin)/(ymax-ymin);
+ for(let i=0;i<=5;i++){const x=xmin+(xmax-xmin)*i/5,actual=log?10**x:x;svg.append(el('line',{x1:X(actual),x2:X(actual),y1:T,y2:B,stroke:'#dce3e8'}),el('text',{x:X(actual),y:B+20,'text-anchor':'middle','font-size':13,fill:'currentColor'},log?Math.round(actual).toLocaleString('sv-SE'):fmt(actual)+' %'))}
+ for(let i=0;i<=4;i++){const y=ymin+(ymax-ymin)*i/4;svg.append(el('line',{x1:L,x2:R,y1:Y(y),y2:Y(y),stroke:y===0?'#344b5b':'#dce3e8','stroke-width':y===0?2:1}),el('text',{x:L-9,y:Y(y)+4,'text-anchor':'end','font-size':13,fill:'currentColor'},fmt(y)))}
+ const xLabel=log?'Folkmängd (logaritmisk skala)':id==='trend'?'Genomsnittlig andel höga betyg (%)':'Andel höga betyg (%)';
+ const yLabel=log?'Andel höga betyg (%)':id==='trend'?'Trend (pp/år)':id==='annual'?'Förändring från föregående år (pp)':'Avvikelse från grupp'+(p.reference==='mean'?'medel':'median')+' (pp)';
+ svg.append(el('text',{x:(L+R)/2,y:545,'text-anchor':'middle','font-size':15,fill:'currentColor'},xLabel),el('text',{x:18,y:(T+B)/2,transform:'rotate(-90 18 '+(T+B)/2+')','text-anchor':'middle','font-size':15,fill:'currentColor'},yLabel));
+ const highlight=z=>z.r==='2580'||z.r===p.region;
+ for(const z of [...visible].sort((a,b)=>Number(highlight(a))-Number(highlight(b)))){
+  const mark=highlight(z),label=cat.regions[z.r]+' · '+z.year+' · '+z.g+' '+skr.groups[z.g]+' · '+xLabel+': '+fmt(z.x)+' · '+yLabel+': '+fmt(z.y)+(z.n?' · Antal: '+z.n:'')+(Number.isFinite(z.previous)?' · Föregående år: '+fmt(z.previous)+' %':'')+(Number.isFinite(z.ref)?' · Referens: '+fmt(z.ref)+' %':'');
+  const pt=el('circle',{class:'skr-extra-point',cx:X(z.x),cy:Y(z.y),r:mark?6:3.3,fill:colors[z.g],opacity:mark?1:.65,stroke:mark?'#172b3a':'none','stroke-width':mark?1.7:0,tabindex:0,role:'img','aria-label':label,'data-region':z.r,'data-year':z.year,'data-group':z.g,'data-x':z.x,'data-y':z.y});
+  pt.append(el('title',{},label));for(const event of ['pointerenter','focus','click'])pt.addEventListener(event,()=>detail.textContent=label);svg.append(pt);
+ }
+ host.append(svg);
+}
+
 async function render(){
- const token=++seq,p=Object.fromEntries(['region','year','theme','question','reference'].map(k=>[k,$(k).value]));$('status').textContent='Laddar resultat…';$('scatter').replaceChildren();$('references').replaceChildren();$('history').replaceChildren();
+ current=null;extraPlots={};for(const id of ['annual','peer','population','trend']){$(id+'Plot').replaceChildren();$(id+'Status').textContent='Laddar resultat…';$(id+'Detail').textContent=''}
+ const token=++seq,p=Object.fromEntries(['region','year','theme','question','reference','axisScale'].map(k=>[k,$(k).value]));$('status').textContent='Laddar resultat…';$('scatter').replaceChildren();$('references').replaceChildren();$('history').replaceChildren();
  const q=cat.questions[p.question];if(!q)throw Error('Fråga saknas');
  const years=p.year==='all'?cat.years:[p.year];
- const cubes=await Promise.all(years.map(async y=>[y,q.files[y]?await load(q.files[y]):null]));if(token!==seq)return;
+ const needed=[...new Set([...years,...years.map(y=>String(Number(y)-1)).filter(y=>cat.years.includes(y))])];
+ const cubes=await Promise.all(needed.map(async y=>[y,q.files[y]?await load(q.files[y]):null]));if(token!==seq)return;
  points=[];current=p;
  $('scatterTitle').textContent=cat.tables[q.table]+': '+q.label.charAt(0).toLocaleUpperCase('sv-SE')+q.label.slice(1);
- for(const [year,cube] of cubes){
+ for(const [year,cube] of cubes.filter(([y])=>years.includes(y))){
   const i=cube?.backgrounds.indexOf('000')??-1,rows=Object.entries(cube?.regions||{}).filter(([r])=>skr.municipalities[r]).map(([r,o])=>({r,v:o.result?.[i],g:skr.municipalities[r]})).filter(z=>Number.isFinite(z.v));
   const values=rows.map(z=>z.v).sort((a,b)=>a-b),n=values.length,mean=n?values.reduce((a,b)=>a+b,0)/n:null,median=n?(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2:null,ref=p.reference==='mean'?mean:median;
   addRow('references',[year,n,fmt(mean),fmt(median)]);
   for(const z of rows)points.push({...z,year,ref,d:z.v-ref});
  }
  for(const z of points.filter(z=>z.r==='2580'||z.r===p.region))addRow('history',[cat.regions[z.r],z.year,z.g+' '+skr.groups[z.g],fmt(z.v),fmt(z.d)]);
- $('pointDetail').textContent='Välj en punkt för detaljer.';plot();history.replaceState(null,'','?'+new URLSearchParams(p));
+ extraPlots=buildExtra(cubes,years,p);$('pointDetail').textContent='Välj en punkt för detaljer.';plot();history.replaceState(null,'','?'+new URLSearchParams(p));
 }
-function run(){render().catch(e=>{$('status').textContent=e.message;$('scatter').replaceChildren()})}
-(async()=>{cat=await load('catalog.json');if(!skr||Object.keys(skr.municipalities).length!==290)throw Error('SKR:s kommungrupper saknas eller är ofullständiga');const p=new URLSearchParams(location.search);
+function run(){render().catch(e=>{$('status').textContent=e.message;$('scatter').replaceChildren();for(const id of ['annual','peer','population','trend'])$(id+'Status').textContent='Data kunde inte laddas: '+e.message})}
+(async()=>{cat=await load('catalog.json');populationData=await load('population.json');if(!skr||Object.keys(skr.municipalities).length!==290)throw Error('SKR:s kommungrupper saknas eller är ofullständiga');const p=new URLSearchParams(location.search);
  opts('region',Object.fromEntries(Object.keys(skr.municipalities).map(r=>[r,cat.regions[r]||r])),p.get('region')||'2580');
  opts('year',{'all':'Samtliga år',...Object.fromEntries(cat.years.map(y=>[y,y]))},p.get('year')||'all');
  opts('theme',cat.tables,p.get('theme')||'TAB4470');questions(p.get('question'));
- if(['mean','median'].includes(p.get('reference')))$('reference').value=p.get('reference');
+ if(['mean','median'].includes(p.get('reference')))$('reference').value=p.get('reference');if(['auto','fixed'].includes(p.get('axisScale')))$('axisScale').value=p.get('axisScale');
  for(const [g,label] of Object.entries(skr.groups)){const b=document.createElement('button');b.type='button';b.dataset.group=g;b.setAttribute('aria-pressed','true');const sw=document.createElement('i');sw.style.background=colors[g];b.append(sw,g+' '+label);b.onclick=()=>{hidden.has(g)?hidden.delete(g):hidden.add(g);plot()};$('legend').append(b)}
- $('theme').onchange=()=>{questions();run()};for(const k of ['region','year','question','reference'])$(k).onchange=run;run();
+ $('theme').onchange=()=>{questions();run()};for(const k of ['region','year','question','reference','axisScale'])$(k).onchange=run;run();
 })().catch(e=>{$('status').textContent=e.message});
 </script><script src="shared-ui.js?v=49"></script></body></html>
