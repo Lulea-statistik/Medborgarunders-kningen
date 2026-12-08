@@ -15,6 +15,7 @@ on:
       - 'shared-ui.*'
       - 'scripts/browser-audit.cjs'
       - '.github/workflows/publish-site.yml'
+      - 'scripts/restore_data.sh'
 permissions:
   contents: read
   actions: read

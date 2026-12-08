@@ -7,10 +7,11 @@ if [[ -z "$tag" ]]; then
   exit 1
 fi
 echo "Restoring $tag ($mode)"
-mkdir -p "$RUNNER_TEMP/survey-archive"
-cd "$RUNNER_TEMP/survey-archive"
-gh release download "$tag" --pattern SHA256SUMS --pattern "$mode-data.tar.gz"
+archive_dir=$(mktemp -d "$RUNNER_TEMP/survey-archive.XXXXXX")
+trap 'rm -rf "$archive_dir"' EXIT
+cd "$archive_dir"
+gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --pattern "$mode-data.tar.gz"
 grep "  $mode-data.tar.gz$" SHA256SUMS | sha256sum --check
 cd "$GITHUB_WORKSPACE"
 rm -rf "$([[ "$mode" == raw ]] && echo data || echo site-data)"
-tar -xzf "$RUNNER_TEMP/survey-archive/$mode-data.tar.gz"
+tar -xzf "$archive_dir/$mode-data.tar.gz"
