@@ -509,6 +509,28 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    console.log(name, 'PASS', JSON.stringify(metrics));
    await page.close();
  }
+
+ const annual=await browser.newPage({viewport:{width:1440,height:1000}});
+ const annualErrors=[];
+ annual.on('pageerror',e=>annualErrors.push(e.message));
+ annual.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))annualErrors.push(r.url())});
+ await annual.goto('http://127.0.0.1:8000/report.html');
+ await annual.waitForFunction(()=>document.querySelectorAll('#cards .tile').length===4&&document.querySelectorAll('#peers tr').length>1,{},{timeout:180000});
+ assert.equal(await annual.locator('#region').inputValue(),'2580');
+ const latest=catalog.years.at(-1),first=catalog.years[0];
+ const summary=JSON.parse(fs.readFileSync('site-data/summary/'+latest+'.json','utf8'));
+ const expected=summary['TAB5875:1210'].values['2580'].toLocaleString('sv-SE',{maximumFractionDigits:1})+' %';
+ assert.equal(await annual.locator('#cards .big').first().textContent(),expected);
+ assert.equal(await annual.locator('#from').inputValue(),first);
+ assert.equal(await annual.locator('#from option').count(),catalog.years.length-1);
+ assert.equal(await annual.locator('#swot article').count(),4);
+ await annual.locator('#from').selectOption(catalog.years.at(-2));
+ await annual.waitForFunction(y=>new URLSearchParams(location.search).get('from')===y,catalog.years.at(-2));
+ assert.equal(await annual.locator('#fromHeader').textContent(),catalog.years.at(-2)+' (%)');
+ assert.deepEqual(annualErrors,[]);
+ await annual.screenshot({path:'audit/screenshots/report.html.png',fullPage:true});
+ report.push({page:'report.html',status:'pass'});
+ await annual.close();
  const stale=await browser.newPage();
  await stale.route('**/site-data/catalog.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({years:catalog.years})}));
  for(const name of pages){
