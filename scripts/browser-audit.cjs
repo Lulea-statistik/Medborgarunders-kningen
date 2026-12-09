@@ -139,6 +139,36 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    }
    assert.equal(await page.locator('body>header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await page.locator('nav a[aria-current="page"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 90, 167)');
+   if(['index.html','summary.html'].includes(name)){
+      const search=page.locator('#resultSearch'),rows=page.locator('#rows tr'),initial=await rows.count();
+      assert(initial>0);
+      const source=await rows.evaluateAll(rs=>rs.map(r=>({theme:r.cells[0].textContent,question:r.cells[1].textContent})));
+      const query=source[0].theme.toLocaleUpperCase('sv-SE');
+      await search.fill(query);
+      const expected=source.filter(r=>query.toLocaleLowerCase('sv-SE').split(/\s+/).every(t=>(r.theme+' '+r.question).toLocaleLowerCase('sv-SE').includes(t))).length;
+      assert.equal(await page.locator('#rows tr:not([hidden])').count(),expected);
+      await search.fill('zzzz_no_matching_question_zzzz');
+      assert.equal(await page.locator('#rows tr:not([hidden])').count(),0);
+      assert(await page.locator('#resultSearchEmpty').isVisible());
+      if(name==='index.html')assert(await page.locator('#export').isDisabled());
+      await page.locator('#clearResultSearch').click();
+      assert.equal(await page.locator('#rows tr:not([hidden])').count(),initial);
+      assert.equal(await search.inputValue(),'');
+   }
+   if(name==='summary.html'){
+      const year=page.locator('#year'),from=page.locator('#from');
+      await year.selectOption(catalog.years.at(-1));
+      await from.selectOption(catalog.years.at(-1));
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('from')===document.querySelector('#year').value);
+      await year.selectOption(catalog.years[0]);
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')===document.querySelector('#year').value&&new URLSearchParams(location.search).get('from')===document.querySelector('#year').value);
+      assert.equal(await from.inputValue(),catalog.years[0]);
+      assert.equal(await from.locator('option:disabled').count(),catalog.years.length-1);
+      assert((await page.locator('#yearNote').textContent()).includes('ingen förändring'));
+      await year.selectOption(catalog.years.at(-1));
+      await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')===document.querySelector('#year').value);
+      assert.equal(await from.locator('option:disabled').count(),0);
+   }
    if(name==='index.html'){
       const themes=await page.locator('#rows tr').evaluateAll(rs=>rs.map(r=>({n:r.cells.length,theme:r.cells[0].dataset.theme,label:r.cells[0].textContent,color:r.cells[0].style.backgroundColor,question:r.cells[1].textContent})));
       assert(themes.length>0);
