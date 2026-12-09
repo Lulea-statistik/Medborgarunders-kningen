@@ -526,7 +526,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  annual.on('pageerror',e=>annualErrors.push(e.message));
  annual.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))annualErrors.push(r.url())});
  await annual.goto('http://127.0.0.1:8000/report.html?from=2021&year=2099');
- await annual.waitForFunction(()=>document.querySelectorAll('#cards .tile').length===4&&document.querySelectorAll('#peers tr').length>1,{},{timeout:180000});
+ await annual.waitForFunction(()=>document.querySelectorAll('#cards .tile').length===7&&document.querySelectorAll('#peers .peer-row').length>1,{},{timeout:180000});
  assert.equal(await annual.locator('#region').inputValue(),'2580');
  assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html'].sort());
  assert.equal(await annual.locator('header nav a[aria-current="page"]').getAttribute('href'),'report.html');
@@ -535,14 +535,31 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const latest=reportYears.at(-1),first=reportYears[0],previous=String(Number(latest)-1);
  const comparisonYears=[previous,latest];
  const summary=JSON.parse(fs.readFileSync('site-data/summary/'+latest+'.json','utf8'));
- const expected=summary['TAB5875:1210'].values['2580'].toLocaleString('sv-SE',{maximumFractionDigits:1})+' %';
+ const expected=summary['TAB5878:1240'].values['2580'].toLocaleString('sv-SE',{maximumFractionDigits:1})+' %';
  assert.equal(await annual.locator('#cards .big').first().textContent(),expected);
- const coreKeys=['TAB5875:1210','TAB5878:1240','TAB5876:1220','TAB5877:1230'];
+ const coreKeys=['TAB5878:1240','TAB5870:1100','TAB5879:470','TAB5874:1200','TAB5876:1220','TAB4470:020','TAB4470:040'];
  const fmtAnnual=v=>v==null?'–':v.toLocaleString('sv-SE',{maximumFractionDigits:1});
  const series=Object.fromEntries(reportYears.map(y=>[y,JSON.parse(fs.readFileSync('site-data/summary/'+y+'.json','utf8'))]));
  const coreEvidence=coreKeys.map(k=>({question:k,years:comparisonYears.map(y=>{const x=series[y]?.[k],v=x?.values?.['2580']??null;return {year:y,value:v,median:x?.median??null,rank:v==null?null:1+Object.values(x.values).filter(z=>z>v).length,n:x?.n??0,uncertainty:x?.uncertainty?.['2580']??null}})}));
  assert.equal(await annual.locator('#coreHistory tr').count(),coreKeys.length);
  assert.equal(await annual.locator('#coreHistoryHead th').count(),3);
+ // Verify the exact seven questions, all peer values, sorting and highlighted Luleå.
+ const peerCodes=['2580','2480','2582','2581','2482','2281','2180','0780','1488','1487'].filter(r=>catalog.regions[r]);
+ const overview=await annual.locator('#positionOverview .position-item').evaluateAll(bs=>bs.map(b=>({key:b.dataset.question,value:b.dataset.value,median:b.dataset.median})));
+ assert.deepEqual(overview.map(x=>x.key),coreKeys);
+ for(const x of overview){
+  const cur=summary[x.key],v=cur?.values?.['2580'],m=cur?.median;
+  assert.equal(x.value,Number.isFinite(v)?String(v):'');
+  assert.equal(x.median,Number.isFinite(m)?String(m):'');
+  await annual.locator('#positionQuestion').selectOption(x.key);
+  const peerRows=await annual.locator('#peers .peer-row').evaluateAll(rs=>rs.map(r=>({region:r.dataset.region,value:r.dataset.value,selected:r.classList.contains('selected'),width:r.querySelector('i')?.style.width,median:r.querySelector('b')?.style.left})));
+  assert.deepEqual(peerRows.map(r=>r.region),[...peerCodes].sort((a,b)=>(cur?.values?.[b]??-Infinity)-(cur?.values?.[a]??-Infinity)||a.localeCompare(b)));
+  for(const r of peerRows){const expected=cur?.values?.[r.region];assert.equal(r.value,Number.isFinite(expected)?String(expected):'');assert.equal(r.selected,r.region==='2580');if(Number.isFinite(expected))assert.equal(parseFloat(r.width),expected);if(Number.isFinite(m))assert.equal(parseFloat(r.median),m)}
+ }
+ await annual.locator('#positionOverview .position-item').first().click();
+ assert.equal(await annual.locator('#positionQuestion').inputValue(),coreKeys[0]);
+ assert.equal(await annual.locator('#positionOverview .position-item').first().getAttribute('aria-pressed'),'true');
+
  assert.deepEqual(await annual.locator('#coreHistoryHead th').evaluateAll(hs=>hs.map(h=>h.firstChild.textContent)),['Indikator',previous,latest]);
  for(let i=0;i<coreKeys.length;i++){
    const cells=await annual.locator('#coreHistory tr').nth(i).locator('td').allTextContents();
@@ -565,7 +582,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   persistent.sort((a,b)=>Math.max(b.above,b.below)-Math.max(a.above,a.below)||Math.abs(b.median)-Math.abs(a.median));
   historic={years:reportYears,persistent};
  }
- const rural=historic.persistent.filter(x=>x.group==='120'&&x.below>=3&&x.median<0&&eligible(catalog.questions[x.question]));
+ const rural=historic.persistent.filter(x=>x.group==='120'&&x.below>=3&&x.median<0&&coreKeys.includes(x.question)).slice(0,10);
  assert.equal(await annual.locator('#geographyRows tr').count(),Math.max(1,rural.length));
  if(rural.length){for(let i=0;i<rural.length;i++){const cells=await annual.locator('#geographyRows tr').nth(i).locator('td').allTextContents();assert.equal(cells[2],fmtAnnual(rural[i].median));assert.equal(cells[3],rural[i].below+' av '+rural[i].assessed)}}
  const evidence={reportYear:latest,comparisonYear:previous,core:coreEvidence,rural,historicalYears:reportYears};
@@ -580,15 +597,15 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(await annual.locator('#swot article').count(),4);
  assert.equal(await annual.locator('#coverYear').textContent(),'Årsrapport '+latest+' · jämförelse '+previous);
  const chapters=annual.locator('#themeChapters .theme-chapter');
- assert.equal(await chapters.count(),7);
+ assert.equal(await chapters.count(),3);
  const chapterData=await chapters.evaluateAll(nodes=>nodes.map(el=>({id:el.dataset.chapter,n:Number(el.dataset.questionCount),links:[...el.querySelectorAll('details tbody tr td:first-child a')].map(a=>new URL(a.href).searchParams.get('question')),focus:[...el.querySelectorAll('.theme-chart-row')].map(r=>({key:r.dataset.question,values:[...r.querySelectorAll('.paired-label')].map(x=>x.textContent)}))})));
- const eligibleKeys=Object.entries(catalog.questions).filter(([k,q])=>!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.label)).map(([k])=>k).sort();
- assert.deepEqual(chapterData.flatMap(c=>c.links).sort(),eligibleKeys,'Every eligible question must belong to exactly one thematic chapter');
+ const eligibleKeys=[...coreKeys].sort();
+ assert.deepEqual(chapterData.flatMap(c=>c.links).sort(),eligibleKeys,'Every focus question must belong to exactly one thematic chapter');
  for(const ch of chapterData){
    assert.equal(ch.n,ch.links.length);
    for(const row of ch.focus){const x=summary[row.key];assert(ch.links.includes(row.key));assert.deepEqual(row.values,[x?.values?.['2580'],x?.median].map(v=>Number.isFinite(v)?fmtAnnual(v)+' %':'–'))}
  }
- assert.equal(await annual.locator('#themeChapters .theme-note').count(),7);
+ assert.equal(await annual.locator('#themeChapters .theme-note').count(),3);
  assert.equal(await annual.locator('main > section > h2 .panel-top').count(),await annual.locator('main > section > h2 .panel-controls').count());
  const popData=JSON.parse(fs.readFileSync('site-data/population.json','utf8'));
  const med=v=>{const s=[...v].sort((a,b)=>a-b);return s.length?(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2:null};
@@ -614,7 +631,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await annual.locator('#structFilter').selectOption('persistent');
  const filtered=await annual.locator('#structRows tr[data-question]').evaluateAll(rs=>rs.map(r=>r.dataset.kind));
  assert(filtered.every(k=>k==='positive'||k==='negative'));
- assert.equal(await annual.locator('#structThemes p').count(),7);
+ assert.equal(await annual.locator('#structThemes p').count(),3);
  // Independently verify all strategy classifications using audited source values.
  await annual.locator('#strategyFilter').selectOption('all');
  const strategy=await annual.locator('#strategyRows tr[data-question]').evaluateAll(rs=>rs.map(r=>({key:r.dataset.question,priority:r.dataset.priority,stable:r.dataset.stable,groupCount:Number(r.dataset.groupCount),level:r.cells[2].dataset.sortValue,gap:r.cells[3].dataset.sortValue,change:r.cells[4].dataset.sortValue})));
@@ -649,6 +666,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
 
 
 
+ // All report tables, including collapsed detail tables, are limited to ten data rows.
+ const longTables=await annual.locator('main table').evaluateAll(ts=>ts.map(t=>({id:t.tBodies[0]?.id||t.closest('section')?.id,rows:[...t.tBodies].reduce((n,b)=>n+b.rows.length,0)})).filter(t=>t.rows>10));
+ assert.deepEqual(longTables,[],'No report table may exceed ten data rows');
  assert.equal(await annual.locator('#fromHeader').evaluate(e=>e.firstChild.textContent),previous+' (%)');
  const annualLinks=await annual.locator('a[href^="trends.html?"]').evaluateAll(as=>as.map(a=>[new URL(a.href).searchParams.get('from'),new URL(a.href).searchParams.get('to')]));
  assert(annualLinks.length>0&&annualLinks.every(([f,t])=>f===previous&&t===latest));
