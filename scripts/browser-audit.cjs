@@ -121,6 +121,24 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#popupClose').click();
       assert.equal(await page.locator('#historyDialog').isVisible(),false);
    }
+   if(name==='locality.html'){
+      await page.waitForFunction(()=>document.querySelectorAll('#geoRows tr').length>0,{},{timeout:180000});
+      assert(await page.locator('#geoRows tr').count()>0);
+      for(const pair of ['100-110','110-120','100-120']){
+        await page.locator('#geoPair').selectOption(pair);
+        assert(await page.locator('#geoRows tr').count()>0);
+        for(const ref of ['pop10','pop25','pop20']){
+          await page.locator('#geoPeers').selectOption(ref);
+          assert.equal(await page.locator('#geoRows tr').count(),await page.locator('#geoSensitivity tr').count());
+        }
+      }
+      await page.locator('#geoFilter').selectOption('separated');
+      assert((await page.locator('#geoRows tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>['above','below'].includes(c)));
+      await page.locator('#geoFilter').selectOption('all');
+      assert(await page.locator('#geoRows tr').count()>0);
+   }
+   assert.equal(await page.locator('body>header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+   assert.equal(await page.locator('nav a[aria-current="page"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 90, 167)');
    if(name==='index.html'){
       const themes=await page.locator('#rows tr').evaluateAll(rs=>rs.map(r=>({n:r.cells.length,theme:r.cells[0].dataset.theme,label:r.cells[0].textContent,color:r.cells[0].style.backgroundColor,question:r.cells[1].textContent})));
       assert(themes.length>0);
@@ -270,21 +288,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await toggle.click();
       assert.equal(await toggle.getAttribute('aria-expanded'),'true');
       assert.equal(await page.locator('#topSection .collapse-content').isVisible(),true);
-      await page.waitForFunction(()=>document.querySelectorAll('#findingsGroups tr').length===21,{},{timeout:180000});
-      assert.equal(await page.locator('#findingsTop .top-panel').count(),2);
-      assert(await page.locator('#geoRows tr').count()>0);
-      for(const pair of ['100-110','110-120','100-120']){
-        await page.locator('#geoPair').selectOption(pair);
-        assert(await page.locator('#geoRows tr').count()>0);
-        for(const ref of ['pop10','pop25','pop20']){
-          await page.locator('#geoPeers').selectOption(ref);
-          assert.equal(await page.locator('#geoRows tr').count(),await page.locator('#geoSensitivity tr').count());
-        }
-      }
-      await page.locator('#geoFilter').selectOption('separated');
-      assert((await page.locator('#geoRows tr').evaluateAll(nodes=>nodes.map(n=>n.dataset.interval))).every(c=>['above','below'].includes(c)));
-      await page.locator('#geoFilter').selectOption('all');
-      assert(await page.locator('#geoRows tr').count()>0);
+      await page.waitForFunction(()=>document.querySelectorAll('#findingsTop .top-panel').length===2,{},{timeout:180000});
+      assert.equal(await page.locator('#findingsGroups').count(),0);
+      assert.equal(await page.locator('#geoSection').count(),0);
       // The generic year test sets both endpoints to 2021.
       assert.equal(await page.locator('#from').inputValue(),'2021');
       assert.equal(await page.locator('#year').inputValue(),'2021');
