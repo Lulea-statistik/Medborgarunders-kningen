@@ -138,7 +138,7 @@ function structural(rows,gp,from){
 }
 function drawStructural(){
  if(!structuralContext)return;
- const {data,gp,from,sets}=structuralContext,mode=$('structRef').value,filter=$('structFilter').value,stat=x=>x.stats[mode],kind=x=>stat(x).type;
+ const modes=['all','pop20','pop25'],{data,gp,from,sets}=structuralContext,mode=$('structRef').value,filter=$('structFilter').value,stat=x=>x.stats[mode],kind=x=>stat(x).type;
  const pos=data.filter(x=>kind(x)==='positive'),neg=data.filter(x=>kind(x)==='negative'),valid=data.filter(x=>finite(stat(x).med));
  text('structStatus',pos.length+' återkommande styrkor · '+neg.length+' återkommande svagheter · '+valid.length+' av '+data.length+' frågor med minst tre jämförbara år.'+(mode!=='all'?' Referensgrupp '+latest+': '+sets[mode][latest].length+' kommuner före bortfall per fråga.':''));
  const show=data.filter(x=>filter==='all'||(filter==='persistent'?['positive','negative'].includes(kind(x)):kind(x)===filter)).sort((a,b)=>(stat(b).med??-Infinity)-(stat(a).med??-Infinity)||a.k.localeCompare(b.k));
