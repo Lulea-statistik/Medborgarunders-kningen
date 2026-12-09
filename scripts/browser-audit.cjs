@@ -592,11 +592,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(await annual.locator('main > section > h2 .panel-top').count(),await annual.locator('main > section > h2 .panel-controls').count());
  const popData=JSON.parse(fs.readFileSync('site-data/population.json','utf8'));
  const med=v=>{const s=[...v].sort((a,b)=>a-b);return s.length?(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2:null};
+ const structuralSeries={};
  await annual.locator('#structFilter').selectOption('all');
  for(const mode of ['all','pop20','pop25']){
   await annual.locator('#structRef').selectOption(mode);
   const actual=await annual.locator('#structRows tr[data-question]').evaluateAll(rs=>Object.fromEntries(rs.map(r=>[r.dataset.question,[...r.querySelectorAll('td[data-gap]')].map(c=>c.dataset.gap===''?null:Number(c.dataset.gap))])));
   assert.deepEqual(Object.keys(actual).sort(),eligibleKeys);
+  structuralSeries[mode]=actual;
   for(const key of eligibleKeys)for(const [i,y] of reportYears.entries()){
    const x=series[y][key],v=x?.values?.['2580'];let ref=x?.median;
    if(mode!=='all'){const vals=popData.years[y],base=vals['2580'];let peers=Object.entries(vals).filter(([r,n])=>r!=='2580'&&Number.isFinite(n)).sort((a,b)=>Math.abs(a[1]-base)-Math.abs(b[1]-base)||a[0].localeCompare(b[0]));peers=mode==='pop20'?peers.slice(0,20):peers.filter(([,n])=>Math.abs(n-base)/base<=.25);const vs=peers.map(([r])=>x?.values?.[r]).filter(Number.isFinite);ref=vs.length>=3?med(vs):null}
@@ -613,6 +615,38 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const filtered=await annual.locator('#structRows tr[data-question]').evaluateAll(rs=>rs.map(r=>r.dataset.kind));
  assert(filtered.every(k=>k==='positive'||k==='negative'));
  assert.equal(await annual.locator('#structThemes p').count(),7);
+ // Independently verify all strategy classifications using audited source values.
+ await annual.locator('#strategyFilter').selectOption('all');
+ const strategy=await annual.locator('#strategyRows tr[data-question]').evaluateAll(rs=>rs.map(r=>({key:r.dataset.question,priority:r.dataset.priority,stable:r.dataset.stable,groupCount:Number(r.dataset.groupCount),level:r.cells[2].dataset.sortValue,gap:r.cells[3].dataset.sortValue,change:r.cells[4].dataset.sortValue})));
+ assert.deepEqual(strategy.map(x=>x.key).sort(),eligibleKeys);
+ const modes=['all','pop20','pop25'];
+ const classify=vs=>{const a=vs.filter(Number.isFinite);return a.length<3?'missing':a.every(v=>v>1e-9)?'positive':a.every(v=>v< -1e-9)?'negative':'mixed'};
+ for(const row of strategy){
+  const k=row.key,seqs=modes.map(m=>structuralSeries[m][k]),types=seqs.map(classify);
+  const stable=types.every((t,i)=>t==='positive'&&Number.isFinite(seqs[i].at(-1))&&seqs[i].at(-1)>1e-9)?'positive':types.every((t,i)=>t==='negative'&&Number.isFinite(seqs[i].at(-1))&&seqs[i].at(-1)< -1e-9)?'negative':types.some((t,i)=>t==='missing'||!Number.isFinite(seqs[i].at(-1)))?'missing':['positive','negative'].includes(types[0])?'sensitive':'mixed';
+  const cur=series[latest]?.[k],old=series[previous]?.[k],v=cur?.values?.['2580'],o=old?.values?.['2580'],u=cur?.uncertainty?.['2580'],ou=old?.uncertainty?.['2580'];
+  const gap=Number.isFinite(v)&&Number.isFinite(cur?.median)?v-cur.median:null,d=Number.isFinite(v)&&Number.isFinite(o)?v-o:null,groupCount=historic.persistent.filter(z=>z.question===k&&z.below>=3&&z.median<0).length;
+  const concern=gap< -1e-9||v<50||stable==='negative'||groupCount>0,down=Number.isFinite(d)&&d< -1e-9,sep=down&&[v,u,o,ou].every(Number.isFinite)&&v+u<o-ou-1e-9;
+  const priority=!Number.isFinite(v)||!Number.isFinite(gap)?'missing':sep&&concern?'1':stable==='negative'||v<50||groupCount>0?'2':gap< -1e-9||down?'3':stable==='positive'?'4':'5';
+  assert.equal(row.stable,stable,k+' stability');assert.equal(row.priority,priority,k+' priority');assert.equal(row.groupCount,groupCount,k+' group evidence');
+  for(const [name,n] of [['level',v],['gap',gap],['change',d]])assert.equal(row[name],Number.isFinite(n)?String(n):'',k+' '+name);
+ }
+ assert.equal(await annual.locator('#swotMetrics .strategy-metric').count(),4);
+ assert.equal(await annual.locator('#priorityCounts .strategy-metric').count(),6);
+ const countText=await annual.locator('#priorityCounts .strategy-metric strong').allTextContents();
+ assert.deepEqual(countText.map(Number),['1','2','3','4','5','missing'].map(k=>strategy.filter(x=>x.priority===k).length));
+ for(const k of ['1','2','3','4','5','missing']){
+   await annual.locator('#strategyFilter').selectOption(k);
+   assert.equal(await annual.locator('#strategyRows tr[data-question]').count(),strategy.filter(x=>x.priority===k).length);
+ }
+ await annual.locator('#strategyFilter').selectOption('all');
+ await annual.locator('#strategyTheme').selectOption('place');
+ assert.deepEqual((await annual.locator('#strategyRows tr[data-question]').evaluateAll(rs=>rs.map(r=>r.dataset.question))).sort(),chapterData.find(c=>c.id==='place').links.sort());
+ await annual.locator('#strategyTheme').selectOption('');
+ await annual.locator('#strategyFilter').selectOption('attention');
+ fs.writeFileSync('audit/annual-strategy-evidence.json',JSON.stringify({reportYear:latest,comparisonYear:previous,counts:countText.map(Number),rows:strategy},null,2));
+ console.log('ANNUAL STRATEGY EVIDENCE',JSON.stringify({reportYear:latest,comparisonYear:previous,counts:countText.map(Number),priority1:strategy.filter(x=>x.priority==='1').map(x=>x.key),priority2:strategy.filter(x=>x.priority==='2').map(x=>x.key)}));
+
 
 
  assert.equal(await annual.locator('#fromHeader').evaluate(e=>e.firstChild.textContent),previous+' (%)');
