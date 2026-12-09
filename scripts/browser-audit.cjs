@@ -156,18 +156,23 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await search.inputValue(),'');
    }
    if(name==='summary.html'){
-      const year=page.locator('#year'),from=page.locator('#from');
-      await year.selectOption(catalog.years.at(-1));
-      await from.selectOption(catalog.years.at(-1));
-      await page.waitForFunction(()=>new URLSearchParams(location.search).get('from')===document.querySelector('#year').value);
-      await year.selectOption(catalog.years[0]);
-      await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')===document.querySelector('#year').value&&new URLSearchParams(location.search).get('from')===document.querySelector('#year').value);
-      assert.equal(await from.inputValue(),catalog.years[0]);
+      const year=page.locator('#year'),from=page.locator('#from'),first=catalog.years[0],second=catalog.years[1],latest=catalog.years.at(-1),previous=catalog.years.at(-2);
+      await year.selectOption(latest);
+      assert(await from.locator('option[value="'+latest+'"]').isDisabled());
+      assert(await year.locator('option[value="'+first+'"]').isDisabled());
+      await from.selectOption(previous);
+      await page.waitForFunction(v=>new URLSearchParams(location.search).get('from')===v,previous);
+      await year.selectOption(second);
+      await page.waitForFunction(v=>new URLSearchParams(location.search).get('year')===v,second);
+      assert.equal(await from.inputValue(),first);
       assert.equal(await from.locator('option:disabled').count(),catalog.years.length-1);
-      assert((await page.locator('#yearNote').textContent()).includes('ingen förändring'));
-      await year.selectOption(catalog.years.at(-1));
-      await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')===document.querySelector('#year').value);
-      assert.equal(await from.locator('option:disabled').count(),0);
+      assert((await page.locator('#yearNote').textContent()).includes('Jämförelseåret ändrades'));
+      await year.selectOption(latest);
+      await page.waitForFunction(v=>new URLSearchParams(location.search).get('year')===v,latest);
+      assert.equal(await from.locator('option:disabled').count(),1);
+      await page.goto('http://127.0.0.1:8000/summary.html?region=2580&year='+first+'&from='+first,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(v=>new URLSearchParams(location.search).get('year')===v&&document.querySelectorAll('#rows tr').length>0,second,{timeout:180000});
+      assert.equal(await from.inputValue(),first);
    }
    if(name==='index.html'){
       const themes=await page.locator('#rows tr').evaluateAll(rs=>rs.map(r=>({n:r.cells.length,theme:r.cells[0].dataset.theme,label:r.cells[0].textContent,color:r.cells[0].style.backgroundColor,question:r.cells[1].textContent})));
@@ -237,8 +242,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    for(const link of await page.locator('nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))if(link.endsWith('.html'))assert(pages.includes(link),link);
    const year=page.locator('#year');
    if(await year.count()){
-      await year.selectOption('2021');
-      await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')==='2021',{},{timeout:180000});
+      const targetYear=name==='summary.html'?catalog.years[1]:'2021';
+      await year.selectOption(targetYear);
+      await page.waitForFunction(y=>new URLSearchParams(location.search).get('year')===y,targetYear,{timeout:180000});
    }
    await page.evaluate(()=>performance.clearResourceTimings());
    start=performance.now();
@@ -321,12 +327,10 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.waitForFunction(()=>document.querySelectorAll('#findingsTop .top-panel').length===2,{},{timeout:180000});
       assert.equal(await page.locator('#findingsGroups').count(),0);
       assert.equal(await page.locator('#geoSection').count(),0);
-      // The generic year test sets both endpoints to 2021.
-      assert.equal(await page.locator('#from').inputValue(),'2021');
-      assert.equal(await page.locator('#year').inputValue(),'2021');
-      assert.equal(await page.locator('#quadrantPlot circle[data-question]').count(),0);
-      assert.equal(await page.locator('#topCharts [data-chart="improvement"] .top-item').count(),0);
-      assert.equal(await page.locator('#topCharts [data-chart="decline"] .top-item').count(),0);
+      // The generic year test selects the earliest valid two-year comparison.
+      assert.equal(await page.locator('#from').inputValue(),catalog.years[0]);
+      assert.equal(await page.locator('#year').inputValue(),catalog.years[1]);
+      assert(await page.locator('#quadrantPlot circle[data-question]').count()>0);
       const latest=catalog.years.at(-1);
       await page.locator('#year').selectOption(latest);
       await page.waitForFunction(y=>new URLSearchParams(location.search).get('year')===y,latest);
