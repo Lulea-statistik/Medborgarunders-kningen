@@ -671,7 +671,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(await annual.locator('main > section > h2 .panel-top').count(),panels.length);
  // Check narrow-screen presentation without requiring wide tables to fit outside their scroll containers.
  await annual.setViewportSize({width:390,height:844});
- assert(await annual.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Report page has horizontal overflow at mobile width');
+ const mobileLayout=await annual.evaluate(()=>{
+  const width=window.innerWidth,scrollWidth=document.documentElement.scrollWidth;
+  const offenders=[...document.querySelectorAll('body *')].filter(el=>!el.closest('.scroll')&&el.getClientRects().length).map(el=>({tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)})).filter(el=>el.right>width+2).sort((a,b)=>b.right-a.right).slice(0,20);
+  return {width,scrollWidth,offenders};
+ });
+ console.log('ANNUAL REPORT MOBILE LAYOUT',JSON.stringify(mobileLayout));
+ assert(mobileLayout.scrollWidth<=mobileLayout.width+2,'Report page has horizontal overflow at mobile width: '+JSON.stringify(mobileLayout));
  await annual.screenshot({path:'audit/screenshots/report-mobile.png',fullPage:false});
  await annual.setViewportSize({width:1440,height:1000});
  // Exercise both print actions without opening a native print dialog.
