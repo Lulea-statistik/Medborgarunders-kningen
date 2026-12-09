@@ -86,6 +86,30 @@ main>section{scroll-margin-top:12px}main>section>h2{border-bottom:2px solid #e5e
  body.print-summary main>.cover,body.print-summary main>section:not(#executive){display:none!important}
  body.print-summary #executive{break-after:auto!important;margin:0!important}
 }
+
+/* Constrain flex/grid intrinsic widths at narrow screen sizes. Wide data tables
+   keep their own horizontal scroll; the page itself must not scroll sideways. */
+@media screen and (max-width:700px){
+ body>header,main,main>section,.collapse-content,.theme-content,.theme-chapter,.theme-heading,.report-tools,.toc,.exec-core,.exec-findings,.exec-signals,.strategy-metrics,.theme-metrics,.cards,.swot,.plot,.struct-plot{min-width:0;max-width:100%}
+ main>section,.collapse-content,.theme-content,.toc li,.cover-copy,.exec-finding,.exec-tile,.exec-signal,.strategy-metric,.theme-metric,.cards>*,.swot>*{overflow-wrap:anywhere}
+ body>header .brand-heading h1{min-width:0;overflow-wrap:anywhere}
+ body>header nav a,.toc a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .cover,.exec-core,.exec-findings,.exec-signals,.cards,.swot,.theme-metrics,.strategy-metrics,.theme-chart-row{grid-template-columns:minmax(0,1fr)}
+ .cover-copy,.cover-graphic,.theme-heading h3,.theme-chart-row>*{min-width:0;max-width:100%}
+ .cover-title{max-width:100%;overflow-wrap:anywhere}
+ .struct-tools,.print-actions{width:100%;min-width:0;max-width:100%}
+ .struct-tools label,.report-tools label,.report-period{min-width:0;max-width:100%}
+ .struct-tools label{flex:1 1 100%;width:100%}
+ .struct-tools select,.report-tools select,.report-tools button{display:block;width:100%;min-width:0;max-width:100%}
+ .print-actions button{flex:1 1 100%;white-space:normal}
+ .panel-controls{max-width:100%;flex-wrap:wrap}
+ .scroll{display:block;width:100%;min-width:0;max-width:100%;overflow-x:auto}
+ .scroll table{width:100%;max-width:none;overflow-wrap:normal}
+ .plotrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 62px}
+ .plotrow>*{min-width:0;overflow-wrap:anywhere}
+ .exec-source,.exec-key,.exec-value,.struct-legend{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
+
 </style></head><body>
 <header><div class="brand-heading"><img src="https://lulea-statistik.github.io/BR-brottsstatistik/lulea-kommun-mark.png?v=3" alt="Luleå kommun"><h1>Luleå kommun · Medborgarundersökningen</h1></div><p>Årsrapport – Luleå ur invånarnas perspektiv</p><nav><a href="report.html">Årsrapport</a> <a href="summary.html">Samlad analys</a> <a href="index.html">Översikt</a> <a href="ranking.html">Kommunranking</a> <a href="trends.html">Andelar och tidsserier</a> <a href="background.html">Medborgarnas bakgrund</a> <a href="gender.html">Könsskillnader</a> <a href="age.html">Åldersskillnader</a> <a href="income.html">Inkomstskillnader</a> <a href="locality.html">Tätortsskillnader</a> <a href="#metod">Information och metod</a></nav></header>
 <main><div class="cover"><div class="cover-copy"><p class="eyebrow">Analysrapport · SCB:s medborgarundersökning</p><div class="cover-title">Luleå ur invånarnas perspektiv</div><p>En samlad bild av platsen, kommunens verksamheter och samhällsutvecklingen.</p><div class="cover-year" id="coverYear">Årsrapport</div><p class="cover-meta" id="coverMeta">Luleå kommun · SCB</p></div><div class="cover-graphic"><img id="profilePattern" src="https://www.lulea.se/images/18.2b7bdc7f183d5df682e8408a/1643961810685/lulea_kommun_grafisk_profil_monster.png" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true"></div></div><div class="report-tools"><label>Kommun<select id="region" disabled><option value="2580">Luleå</option></select></label><div class="report-period"><strong>Rapportår</strong><output id="reportYear">–</output></div><div class="report-period"><strong>Jämförelseår</strong><output id="from">–</output></div><div class="print-actions"><button id="printSummary" type="button" disabled>Skriv ut sammanfattning (A4)</button><button id="print" type="button" disabled>Skriv ut hela rapporten / PDF</button></div></div>
