@@ -60,4 +60,4 @@ function renderIntervals(ds,p,q){
 function run(){render().catch(e=>{$('status').textContent=e.message;$('intervalQuestion').textContent='Data kunde inte laddas: '+e.message;$('intervalChart').replaceChildren();$('intervalCounts').textContent=''})}
 for(let [id,section] of [['focus','detail'],['historyFocus','historySection']])$(id).onclick=()=>document.fullscreenElement?document.exitFullscreen():$(section).requestFullscreen();
 (async()=>{cat=await load('catalog.json');let p=new URLSearchParams(location.search);opts('region',cat.regions,p.get('region')||'2580');opts('year',Object.fromEntries(cat.years.map(y=>[y,y])),p.get('year')||cat.years.at(-1));opts('theme',{'':'Samtliga ämnen',...cat.tables},p.get('theme')||'');questions(p.get('question'));if(['abs','desc','asc'].includes(p.get('sort')))$('sort').value=p.get('sort');$('theme').onchange=()=>{questions();run()};for(let id of ['region','year','question','sort'])$(id).onchange=run;run()})().catch(e=>{$('status').textContent=e.message});
-</script><script src="shared-ui.js?v=49"></script></body></html>
+</script><script src="shared-ui.js?v=61"></script></body></html>
