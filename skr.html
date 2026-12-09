@@ -440,4 +440,4 @@ function run(){render().catch(e=>{$('status').textContent=e.message;$('scatter')
  for(const [g,label] of Object.entries(skr.groups)){const b=document.createElement('button');b.type='button';b.dataset.group=g;b.setAttribute('aria-pressed','true');const sw=document.createElement('i');sw.style.background=colors[g];b.append(sw,g+' '+label);b.onclick=()=>{hidden.has(g)?hidden.delete(g):hidden.add(g);plot()};$('legend').append(b)}
  $('theme').onchange=()=>{questions();run()};for(const k of ['region','year','question','reference','axisScale'])$(k).onchange=run;run();
 })().catch(e=>{$('status').textContent=e.message});
-</script><script src="shared-ui.js?v=49"></script></body></html>
+</script><script src="shared-ui.js?v=61"></script></body></html>
