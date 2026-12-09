@@ -524,6 +524,27 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const summary=JSON.parse(fs.readFileSync('site-data/summary/'+latest+'.json','utf8'));
  const expected=summary['TAB5875:1210'].values['2580'].toLocaleString('sv-SE',{maximumFractionDigits:1})+' %';
  assert.equal(await annual.locator('#cards .big').first().textContent(),expected);
+ const coreKeys=['TAB5875:1210','TAB5878:1240','TAB5876:1220','TAB5877:1230'];
+ const fmtAnnual=v=>v==null?'–':v.toLocaleString('sv-SE',{maximumFractionDigits:1});
+ const series=Object.fromEntries(catalog.years.map(y=>[y,JSON.parse(fs.readFileSync('site-data/summary/'+y+'.json','utf8'))]));
+ const coreEvidence=coreKeys.map(k=>({question:k,years:catalog.years.map(y=>{const x=series[y][k],v=x?.values?.['2580']??null;return {year:y,value:v,median:x?.median??null,rank:v==null?null:1+Object.values(x.values).filter(z=>z>v).length,n:x?.n??0,uncertainty:x?.uncertainty?.['2580']??null}})}));
+ assert.equal(await annual.locator('#coreHistory tr').count(),coreKeys.length);
+ assert.equal(await annual.locator('#coreHistoryHead th').count(),catalog.years.length+1);
+ for(let i=0;i<coreKeys.length;i++){
+   const cells=await annual.locator('#coreHistory tr').nth(i).locator('td').allTextContents();
+   assert.deepEqual(cells.slice(1),coreEvidence[i].years.map(x=>x.value==null?'–':fmtAnnual(x.value)+' % · '+x.rank+'/'+x.n));
+   const last=coreEvidence[i].years.at(-1);
+   assert.equal(await annual.locator('#cards .big').nth(i).textContent(),fmtAnnual(last.value)+(last.value==null?'':' %'));
+ }
+ const findings=JSON.parse(fs.readFileSync('site-data/lulea-findings.json','utf8'));
+ const eligible=q=>q&&!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.label);
+ const rural=findings.persistent.filter(x=>x.group==='120'&&x.below>=3&&x.median<0&&eligible(catalog.questions[x.question]));
+ assert.equal(await annual.locator('#geographyRows tr').count(),Math.max(1,rural.length));
+ if(rural.length){for(let i=0;i<rural.length;i++){const cells=await annual.locator('#geographyRows tr').nth(i).locator('td').allTextContents();assert.equal(cells[2],fmtAnnual(rural[i].median));assert.equal(cells[3],rural[i].below+' av '+rural[i].assessed)}}
+ const evidence={core:coreEvidence,rural,consistent_strengths:findings.consistent_strengths,consistent_weaknesses:findings.consistent_weaknesses};
+ fs.writeFileSync('audit/annual-report-evidence.json',JSON.stringify(evidence,null,2));
+ console.log('ANNUAL REPORT EVIDENCE',JSON.stringify(evidence));
+
  assert.equal(await annual.locator('#from').inputValue(),first);
  assert.equal(await annual.locator('#from option').count(),catalog.years.length-1);
  assert.equal(await annual.locator('#swot article').count(),4);
