@@ -652,6 +652,50 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(await annual.locator('#fromHeader').evaluate(e=>e.firstChild.textContent),previous+' (%)');
  const annualLinks=await annual.locator('a[href^="trends.html?"]').evaluateAll(as=>as.map(a=>[new URL(a.href).searchParams.get('from'),new URL(a.href).searchParams.get('to')]));
  assert(annualLinks.length>0&&annualLinks.every(([f,t])=>f===previous&&t===latest));
+ // Editorial summary must agree with the source and the independently audited strategy matrix.
+ assert.equal(await annual.locator('#execPeriod').textContent(),'Årsrapport '+latest+' · jämförelse '+previous+' · Luleå kommun');
+ const execCards=await annual.locator('#execCore .exec-tile').evaluateAll(rs=>rs.map(r=>({key:r.dataset.question,value:r.dataset.value,change:r.dataset.change,bar:r.querySelector('.exec-bar i')?.style.width,marker:r.querySelector('.exec-bar b')?.style.left})));
+ assert.deepEqual(execCards.map(x=>x.key),coreKeys);
+ for(const x of execCards){const cur=series[latest]?.[x.key],v=cur?.values?.['2580'],m=cur?.median,old=series[previous]?.[x.key]?.values?.['2580'];
+   assert.equal(x.value,Number.isFinite(v)?String(v):'');
+   assert.equal(x.change,Number.isFinite(v)&&Number.isFinite(old)?String(v-old):'');
+   if(Number.isFinite(v))assert.equal(parseFloat(x.bar),v);
+   if(Number.isFinite(m))assert.equal(parseFloat(x.marker),m);
+ }
+ assert.equal(await annual.locator('#execFindings .exec-finding').count(),3);
+ assert.deepEqual((await annual.locator('#execSignals .exec-signal strong').allTextContents()).map(Number),countText.slice(0,3).map(Number));
+ const contents=await annual.locator('main > nav.toc a').evaluateAll(as=>as.map(a=>a.getAttribute('href').slice(1)));
+ const panels=await annual.locator('main > section').evaluateAll(rs=>rs.map(r=>r.id));
+ assert.deepEqual(contents,panels);
+ assert.equal(new Set(contents).size,11);
+ assert.equal(await annual.locator('main > section > h2 .panel-top').count(),panels.length);
+ // Check narrow-screen presentation without requiring wide tables to fit outside their scroll containers.
+ await annual.setViewportSize({width:390,height:844});
+ assert(await annual.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Report page has horizontal overflow at mobile width');
+ await annual.screenshot({path:'audit/screenshots/report-mobile.png',fullPage:false});
+ await annual.setViewportSize({width:1440,height:1000});
+ // Exercise both print actions without opening a native print dialog.
+ await annual.evaluate(()=>{window.print=()=>{window.__reportPrintScope=document.body.classList.contains('print-summary')?'summary':'full';window.dispatchEvent(new Event('beforeprint'))}});
+ await annual.locator('#printSummary').click();
+ assert.equal(await annual.evaluate(()=>window.__reportPrintScope),'summary');
+ await annual.emulateMedia({media:'print'});
+ assert.equal(await annual.locator('#executive').isVisible(),true);
+ assert.equal(await annual.locator('#overview').isVisible(),false);
+ const pdf=await annual.pdf({path:'audit/annual-summary-a4.pdf',preferCSSPageSize:true,printBackground:true});
+ const pageCount=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
+ assert.equal(pageCount,1,'Executive summary must occupy exactly one printed A4 page');
+ await annual.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ await annual.emulateMedia({media:'screen'});
+ await annual.locator('#print').click();
+ assert.equal(await annual.evaluate(()=>window.__reportPrintScope),'full');
+ await annual.emulateMedia({media:'print'});
+ assert.equal(await annual.locator('#overview').isVisible(),true);
+ assert.equal(await annual.locator('#printStrategyContext').isVisible(),true);
+ assert.match(await annual.locator('#printStrategyContext').textContent(),/Utrednings- och uppföljningssignaler/);
+ assert.equal(await annual.locator('#thematic details:not([open]) table').first().isVisible(),false);
+ await annual.pdf({path:'audit/annual-full-a4.pdf',preferCSSPageSize:true,printBackground:true});
+ await annual.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ await annual.emulateMedia({media:'screen'});
  assert.deepEqual(annualErrors,[]);
  await annual.screenshot({path:'audit/screenshots/report.html.png',fullPage:true});
  report.push({page:'report.html',status:'pass'});
