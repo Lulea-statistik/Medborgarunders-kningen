@@ -71,7 +71,15 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
   const focus=document.createElement('button');focus.type='button';focus.className='panel-focus';focus.textContent='⛶ Fokusläge';focus.setAttribute('aria-label','Fokusläge: '+title);
   const legacy=[...body.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Fokusläge');
   for(const button of legacy)button.hidden=true;
-  controls.append(focus,collapse);heading.append(controls);section.append(body);section.classList.add('managed-panel');
+  const top=document.createElement('button');top.type='button';top.className='panel-top';top.textContent='↑';top.title='Till toppen av sidan';top.setAttribute('aria-label','Till toppen av sidan');
+  top.addEventListener('click',async()=>{
+   if(section.classList.contains('panel-focus-fallback')){exitFallback();sync()}
+   if(document.fullscreenElement){try{await document.exitFullscreen()}catch{return}}
+   const heading=document.querySelector('body > header h1');
+   if(heading){if(!heading.hasAttribute('tabindex'))heading.tabIndex=-1;heading.focus({preventScroll:true})}
+   window.scrollTo({top:0,left:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+  controls.append(top,focus,collapse);heading.append(controls);section.append(body);section.classList.add('managed-panel');
   let collapsed=false;try{collapsed=localStorage.getItem(key)==='1'}catch{}
   function apply(){body.hidden=collapsed;section.classList.toggle('is-collapsed',collapsed);collapse.textContent=collapsed?'+':'−';collapse.setAttribute('aria-expanded',String(!collapsed));collapse.setAttribute('aria-label',(collapsed?'Visa ':'Minimera ')+title)}
   function setCollapsed(value){collapsed=value;apply();try{localStorage.setItem(key,collapsed?'1':'0')}catch{}}
@@ -89,5 +97,5 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
  }
  document.addEventListener('fullscreenchange',()=>panels.forEach(p=>p.sync()));
  document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const p of panels)if(p.section.classList.contains('panel-focus-fallback')){p.exitFallback();p.sync()}});
- document.documentElement.dataset.panelControlsVersion='49';
+ document.documentElement.dataset.panelControlsVersion='64';
 })();
