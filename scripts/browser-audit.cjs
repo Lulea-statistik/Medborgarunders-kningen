@@ -548,6 +548,18 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(await annual.locator('#from').inputValue(),first);
  assert.equal(await annual.locator('#from option').count(),catalog.years.length-1);
  assert.equal(await annual.locator('#swot article').count(),4);
+ assert.equal(await annual.locator('#coverYear').textContent(),'Årsrapport '+latest+' · '+first+'–'+latest);
+ const chapters=annual.locator('#themeChapters .theme-chapter');
+ assert.equal(await chapters.count(),7);
+ const chapterData=await chapters.evaluateAll(nodes=>nodes.map(el=>({id:el.dataset.chapter,n:Number(el.dataset.questionCount),links:[...el.querySelectorAll('details tbody tr td:first-child a')].map(a=>new URL(a.href).searchParams.get('question')),focus:[...el.querySelectorAll('.theme-chart-row')].map(r=>({key:r.dataset.question,values:[...r.querySelectorAll('.paired-label')].map(x=>x.textContent)}))})));
+ const eligibleKeys=Object.entries(catalog.questions).filter(([k,q])=>!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.label)).map(([k])=>k).sort();
+ assert.deepEqual(chapterData.flatMap(c=>c.links).sort(),eligibleKeys,'Every eligible question must belong to exactly one thematic chapter');
+ for(const ch of chapterData){
+   assert.equal(ch.n,ch.links.length);
+   for(const row of ch.focus){const x=summary[row.key];assert(ch.links.includes(row.key));assert.deepEqual(row.values,[x?.values?.['2580'],x?.median].map(v=>Number.isFinite(v)?fmtAnnual(v)+' %':'–'))}
+ }
+ assert.equal(await annual.locator('#themeChapters .theme-note').count(),7);
+
  await annual.locator('#from').selectOption(catalog.years.at(-2));
  await annual.waitForFunction(y=>new URLSearchParams(location.search).get('from')===y,catalog.years.at(-2));
  assert.equal(await annual.locator('#fromHeader').textContent(),catalog.years.at(-2)+' (%)');
