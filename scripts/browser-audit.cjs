@@ -29,7 +29,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    }
    await snapshot('initial');
    assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'44');
-   assert.equal(await page.locator('html').getAttribute('data-panel-controls-version'),'49');
+   assert.equal(await page.locator('html').getAttribute('data-panel-controls-version'),'64');
    assert.equal(await page.locator('main > section > h2').count(),await page.locator('main > section > h2 .panel-controls').count());
    for(const panel of await page.locator('main > section.managed-panel:visible').all()){
       const toggle=panel.locator(':scope > h2 .collapse-toggle');
@@ -40,6 +40,12 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await toggle.click();
       assert.equal(await body.isVisible(),true);
    }
+   assert.equal(await page.locator('main > section > h2 .panel-top').count(),await page.locator('main > section > h2 .panel-controls').count());
+   await page.emulateMedia({reducedMotion:'reduce'});
+   const lastTop=page.locator('main > section.managed-panel:visible .panel-top').last();
+   await lastTop.scrollIntoViewIfNeeded();
+   await lastTop.click();
+   await page.waitForFunction(()=>window.scrollY===0);
    const firstPanel=page.locator('main > section.managed-panel:visible').first();
    const panelFocus=firstPanel.locator(':scope > h2 .panel-focus');
    await panelFocus.click();
@@ -48,6 +54,10 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await panelFocus.click();
    await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.panel-focus-fallback'));
    assert.equal(await panelFocus.getAttribute('aria-pressed'),'false');
+   await panelFocus.click();
+   await page.waitForFunction(()=>!!document.fullscreenElement||!!document.querySelector('.panel-focus-fallback'));
+   await firstPanel.locator(':scope > h2 .panel-top').click();
+   await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.panel-focus-fallback')&&window.scrollY===0);
    assert(await page.locator('thead th .sort-indicator').count()>0);
    await page.waitForFunction(()=>[...document.querySelectorAll('table thead th')].every(h=>h.dataset.sortReady==='1'));
    // Verify every rendered table has interactive headers, including dynamic matrices.
@@ -559,6 +569,31 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    for(const row of ch.focus){const x=summary[row.key];assert(ch.links.includes(row.key));assert.deepEqual(row.values,[x?.values?.['2580'],x?.median].map(v=>Number.isFinite(v)?fmtAnnual(v)+' %':'–'))}
  }
  assert.equal(await annual.locator('#themeChapters .theme-note').count(),7);
+ assert.equal(await annual.locator('main > section > h2 .panel-top').count(),await annual.locator('main > section > h2 .panel-controls').count());
+ const popData=JSON.parse(fs.readFileSync('site-data/population.json','utf8'));
+ const med=v=>{const s=[...v].sort((a,b)=>a-b);return s.length?(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2:null};
+ await annual.locator('#structFilter').selectOption('all');
+ for(const mode of ['all','pop20','pop25']){
+  await annual.locator('#structRef').selectOption(mode);
+  const actual=await annual.locator('#structRows tr[data-question]').evaluateAll(rs=>Object.fromEntries(rs.map(r=>[r.dataset.question,[...r.querySelectorAll('td[data-gap]')].map(c=>c.dataset.gap===''?null:Number(c.dataset.gap))])));
+  assert.deepEqual(Object.keys(actual).sort(),eligibleKeys);
+  for(const key of eligibleKeys)for(const [i,y] of catalog.years.entries()){
+   const x=series[y][key],v=x?.values?.['2580'];let ref=x?.median;
+   if(mode!=='all'){const vals=popData.years[y],base=vals['2580'];let peers=Object.entries(vals).filter(([r,n])=>r!=='2580'&&Number.isFinite(n)).sort((a,b)=>Math.abs(a[1]-base)-Math.abs(b[1]-base)||a[0].localeCompare(b[0]));peers=mode==='pop20'?peers.slice(0,20):peers.filter(([,n])=>Math.abs(n-base)/base<=.25);const vs=peers.map(([r])=>x?.values?.[r]).filter(Number.isFinite);ref=vs.length>=3?med(vs):null}
+   const expect=Number.isFinite(v)&&Number.isFinite(ref)?v-ref:null;
+   assert.equal(actual[key][i],expect,key+' '+y+' '+mode);
+  }
+  const points=await annual.locator('#structPlot circle').evaluateAll(cs=>cs.map(c=>({key:c.dataset.question,d:Number(c.dataset.change),m:Number(c.dataset.longgap)})));
+  const expectedPoints=eligibleKeys.filter(k=>actual[k].filter(Number.isFinite).length>=3&&Number.isFinite(series[latest][k]?.values?.['2580'])&&Number.isFinite(series[first][k]?.values?.['2580']));
+  assert.deepEqual(points.map(p=>p.key).sort(),expectedPoints.sort());
+  for(const p of points){assert.equal(p.m,med(actual[p.key].filter(Number.isFinite)));assert.equal(p.d,series[latest][p.key].values['2580']-series[first][p.key].values['2580'])}
+ }
+ await annual.locator('#structRef').selectOption('all');
+ await annual.locator('#structFilter').selectOption('persistent');
+ const filtered=await annual.locator('#structRows tr[data-question]').evaluateAll(rs=>rs.map(r=>r.dataset.kind));
+ assert(filtered.every(k=>k==='positive'||k==='negative'));
+ assert.equal(await annual.locator('#structThemes p').count(),7);
+
 
  await annual.locator('#from').selectOption(catalog.years.at(-2));
  await annual.waitForFunction(y=>new URLSearchParams(location.search).get('from')===y,catalog.years.at(-2));
