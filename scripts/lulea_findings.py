@@ -60,9 +60,9 @@ def main():
     locality=["100","110","120"]
     regional={}
     for y in years:
-        pop=population[y]
-        base=pop[region]
-        ordered=sorted((r for r in pop if r!=region),key=lambda r:(abs(pop[r]-base),r))
+        pop=population.get(y,{})
+        base=pop.get(region)
+        ordered=sorted((r for r in pop if r!=region),key=lambda r:(abs(pop[r]-base),r)) if base else []
         peer_sets={"pop10":[r for r in ordered if abs(pop[r]-base)/base<=.10],
                    "pop25":[r for r in ordered if abs(pop[r]-base)/base<=.25],
                    "pop20":ordered[:20]}
