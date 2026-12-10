@@ -69,6 +69,21 @@ def main():
                     if r=="2580": local_uncertainty[e["year"]+":"+b][category]+=1
                 counts[source or "missing"]+=1
                 if r=="2580": local[e["year"]][source or "missing"]+=1
+    # Summary is also a publication surface; check it against direct-only cube results.
+    for year in catalog["years"]:
+        summary=read(Path("site-data/summary")/(year+".json"))
+        expected_keys={k for k,q in catalog["questions"].items() if year in q["files"]}
+        assert set(summary)==expected_keys,year
+        for key in expected_keys:
+            cube=read(Path("site-data")/catalog["questions"][key]["files"][year])
+            i=cube["backgrounds"].index("000")
+            from population import municipal
+            vals={r:row["result"][i] for r,row in cube["regions"].items()
+                  if municipal(r) and row["result"][i] is not None}
+            x=summary[key]
+            assert x["values"]==vals and x["n"]==len(vals),(key,year)
+            assert x["median"]==(statistics.median(vals.values()) if vals else None),(key,year)
+            assert x["uncertainty"]=={r:cube["regions"][r]["uncertainty"][i] for r in vals},(key,year)
     # Verify bundles preserve every original regional row, including raw measures.
     if catalog.get("region_bundles"):
         for year in catalog["years"]:
