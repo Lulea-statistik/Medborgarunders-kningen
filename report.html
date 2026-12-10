@@ -142,7 +142,43 @@ const cache=new Map();
 async function load(path){if(!cache.has(path))cache.set(path,fetch('site-data/'+path,{cache:'no-cache',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status+' – '+path);return r.json()}).catch(e=>{cache.delete(path);throw e}));return cache.get(path)}
 // A reviewed aggregate-only export may be inserted here in a separate approved commit.
 // Never include workbook bytes, cell references, sheet names or additional questions.
-const provisional2026=null;
+const provisional2026={
+  "schema": 1,
+  "year": 2026,
+  "region": "2580",
+  "background": "000",
+  "measure": "andel höga betyg",
+  "values": {
+    "TAB5878:1240": {
+      "value": 77,
+      "uncertainty": 4
+    },
+    "TAB5870:1100": {
+      "value": 92,
+      "uncertainty": 2.6
+    },
+    "TAB5879:470": {
+      "value": 79.1,
+      "uncertainty": 4
+    },
+    "TAB5874:1200": {
+      "value": 76.3,
+      "uncertainty": 3.9
+    },
+    "TAB5876:1220": {
+      "value": 85.4,
+      "uncertainty": 3.1
+    },
+    "TAB4470:020": {
+      "value": 74.8,
+      "uncertainty": 5.2
+    },
+    "TAB4470:040": {
+      "value": 31.5,
+      "uncertainty": 5.3
+    }
+  }
+};
 function approvedEarlyValues(d){
    if(!d||typeof d!=='object'||Array.isArray(d))return null;
    const exact=(obj,expected)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).sort().join('|')===expected.slice().sort().join('|');

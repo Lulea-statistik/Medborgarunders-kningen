@@ -589,6 +589,22 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  fs.writeFileSync('audit/annual-report-evidence.json',JSON.stringify(evidence,null,2));
  console.log('ANNUAL REPORT EVIDENCE',JSON.stringify(evidence));
 
+ // Verify the approved aggregate delivery only while official 2026 data are absent.
+ if(!catalog.years.map(String).includes('2026')&&Number(latest)<2026){
+   await annual.locator('#early2026').waitFor({state:'visible'});
+   const expected=[[77,4],[92,2.6],[79.1,4],[76.3,3.9],[85.4,3.1],[74.8,5.2],[31.5,5.3]];
+   const cards=annual.locator('#early2026Cards .tile');
+   assert.equal(await cards.count(),7);
+   assert.match(await annual.locator('#early2026Source').textContent(),/levererade resultattabeller/);
+   for(let i=0;i<expected.length;i++){
+     const [v,u]=expected[i],old=series['2025']?.[coreKeys[i]]?.values?.['2580'];
+     assert.equal(await cards.nth(i).locator('.big').textContent(),fmtAnnual(v)+' %');
+     assert.equal(await cards.nth(i).locator('p').first().textContent(),'Osäkerhetstal: ± '+fmtAnnual(u)+' pe');
+     const delta=Number.isFinite(old)?v-old:null;
+     const change=Number.isFinite(delta)?(delta>0?'+':'')+fmtAnnual(delta)+' pe':'–';
+     assert.equal(await cards.nth(i).locator('p').last().textContent(),'2025: '+(Number.isFinite(old)?fmtAnnual(old)+' %':'–')+' · Förändring: '+change);
+   }
+ }
  assert.equal(await annual.locator('#from').textContent(),previous);
  assert.equal(await annual.locator('#reportYear').textContent(),latest);
  assert.equal(await annual.locator('#from option').count(),0);
