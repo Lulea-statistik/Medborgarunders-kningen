@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - scripts/statistics_audit.py
+      - scripts/test_direct_scb.py
+      - scripts/population.py
       - scripts/lulea_findings.py
       - scripts/build_site.py
       - .github/workflows/statistics-audit.yml
@@ -21,6 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python scripts/test_direct_scb.py
       - id: archive
         run: |
           tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("survey-data-"))][0].tagName // empty')
