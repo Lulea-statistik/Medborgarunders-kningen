@@ -7,6 +7,7 @@ on:
       - 'shared-ui.*'
       - 'scripts/browser-audit.cjs'
       - 'scripts/robust-question-patterns.cjs'
+      - 'scripts/ceiling-effects.cjs'
       - '.github/workflows/publish-site.yml'
       - 'scripts/restore_data.sh'
   push:
@@ -16,6 +17,7 @@ on:
       - 'shared-ui.*'
       - 'scripts/browser-audit.cjs'
       - 'scripts/robust-question-patterns.cjs'
+      - 'scripts/ceiling-effects.cjs'
       - '.github/workflows/publish-site.yml'
       - 'scripts/restore_data.sh'
 permissions:
@@ -69,6 +71,7 @@ jobs:
           python scripts/statistics_audit.py
           python scripts/lulea_findings.py
           node scripts/robust-question-patterns.cjs
+          node scripts/ceiling-effects.cjs
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           mkdir -p audit/screenshots
