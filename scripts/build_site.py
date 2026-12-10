@@ -40,46 +40,35 @@ def main():
                 for mi,m in enumerate(axes["ContentsCode"]):
                     i=ri*strides["Region"]+bi*strides["MedBakgrund"]+mi*strides["ContentsCode"]
                     vals.append(at(values,i)); sts.append(at(status,i))
-            if any(v is not None for v in vals):
+            if any(v is not None for v in vals) or any(t is not None for t in sts):
                 rows[r]={"v":vals,"s":sts}
-        # Only infer complements after checking paired published values for this question/year.
+        # Directly published values only; never fill a missing result from another measure.
         labels=ds["dimension"]["ContentsCode"]["category"]["label"]
         def norm(t): return " ".join(t.casefold().split())
-        hi=next((i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel höga betyg") and "osäkerhetstal" not in norm(labels[m])),None)
-        lo=next((i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel låga betyg") and "osäkerhetstal" not in norm(labels[m])),None)
-        def margin_index(index):
-            if index is None: return None
-            target=norm(labels[axes["ContentsCode"][index]])+" - osäkerhetstal"
+        high=[i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m]).startswith("andel höga betyg") and "osäkerhetstal" not in norm(labels[m])]
+        assert len(high)<=1,(key,e["year"])
+        hi=high[0] if high else None
+        hu=None
+        if hi is not None:
+            target=norm(labels[axes["ContentsCode"][hi]])+" - osäkerhetstal"
             matches=[i for i,m in enumerate(axes["ContentsCode"]) if norm(labels[m])==target]
-            assert len(matches)==1,(key,e["year"],target,matches)
-            return matches[0]
-        hu,lu=margin_index(hi),margin_index(lo)
+            assert len(matches)==1,(key,e["year"],target)
+            hu=matches[0]
         width=len(axes["ContentsCode"])
-        pairs=[]
-        if hi is not None and lo is not None:
-            for row in rows.values():
-                for j in range(0,len(row["v"]),width):
-                    a,b=row["v"][j+hi],row["v"][j+lo]
-                    if isinstance(a,(int,float)) and isinstance(b,(int,float)): pairs.append((a,b))
-        verified=len(pairs)>=10 and all(0<=a<=100 and 0<=b<=100 and abs(a+b-100)<=0.21 for a,b in pairs)
         stats=audit[key]
-        stats["paired"]+=len(pairs)
-        stats["verified_years"]+=int(verified)
         for row in rows.values():
-            result=[]; provenance=[]
+            result=[]; provenance=[]; margins=[]; margin_sources=[]
             for j in range(0,len(row["v"]),width):
                 a=row["v"][j+hi] if hi is not None else None
-                b=row["v"][j+lo] if lo is not None else None
-                if isinstance(a,(int,float)) and 0<=a<=100: result.append(a); provenance.append("SCB"); stats["direct"]+=1
-                elif verified and isinstance(b,(int,float)) and 0<=b<=100: result.append(round(100-b,10)); provenance.append("complement"); stats["derived"]+=1
-                else: result.append(None); provenance.append(None); stats["missing"]+=1
-            margins=[]; margin_sources=[]
-            for bi,source in enumerate(provenance):
-                mi=hu if source=="SCB" else lu if source=="complement" else None
-                u=row["v"][bi*width+mi] if mi is not None else None
-                assert u is None or (isinstance(u,(int,float)) and math.isfinite(u) and 0<=u<=100),(key,e["year"],u)
-                margins.append(u)
-                margin_sources.append(axes["ContentsCode"][mi] if u is not None else None)
+                if isinstance(a,(int,float)) and math.isfinite(a) and 0<=a<=100:
+                    result.append(a); provenance.append("SCB"); stats["direct"]+=1
+                    u=row["v"][j+hu] if hu is not None else None
+                    assert u is None or (isinstance(u,(int,float)) and math.isfinite(u) and 0<=u<=100),(key,e["year"])
+                    margins.append(u)
+                    margin_sources.append(axes["ContentsCode"][hu] if u is not None else None)
+                else:
+                    result.append(None); provenance.append(None); stats["missing"]+=1
+                    margins.append(None); margin_sources.append(None)
             row["result"]=result; row["provenance"]=provenance
             row["uncertainty"]=margins; row["uncertainty_measure"]=margin_sources
         path=Path(e["path"])
@@ -113,6 +102,7 @@ def main():
         write(out/"summary"/(year+".json"),summary)
     from population import fetch_population
     fetch_population(catalog,out)
+    catalog["result_policy"]="direct_scb_only_v1"
     catalog["uncertainty_available"]=True
     catalog["population_available"]=True
     catalog["summary_available"]=True
