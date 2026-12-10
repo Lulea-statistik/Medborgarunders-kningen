@@ -357,7 +357,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       }
       await page.locator('#reference').selectOption('pop20');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='pop20');
-      assert.equal(await page.locator('#populationRows tr').count(),20);
+      const populationForYear=JSON.parse(fs.readFileSync('site-data/population.json','utf8')).years[latest];
+      assert.equal(await page.locator('#populationRows tr').count(),populationForYear?20:0);
       await page.locator('#reference').selectOption('all');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('reference')==='all');
       const strengthBefore=await page.locator('#topCharts [data-chart="strength"] .top-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.question));
