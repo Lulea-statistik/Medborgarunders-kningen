@@ -18,8 +18,9 @@ on:
       - 'scripts/population.py'
       - 'scripts/lulea_findings.py'
       - 'scripts/statistics_audit.py'
+      - 'scripts/download.py'
   schedule:
-    - cron: '25 5 * * 1'
+    - cron: '25 7 * * 1' # 08:25 CET / 09:25 CEST
 permissions:
   contents: write
   pages: write

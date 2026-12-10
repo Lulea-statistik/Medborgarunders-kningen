@@ -29,8 +29,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      OFFLINE_DATA: '1'
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,7 +42,14 @@ jobs:
         run: |
           tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("survey-data-"))][0].tagName // empty')
           echo "exists=$([[ -n "$tag" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          if [[ -n "$tag" ]]; then bash scripts/restore_data.sh site; fi
+          if [[ -n "$tag" ]]; then bash scripts/restore_data.sh raw; fi
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: scb-data
+          run-id: 47117588182
+          github-token: ${{ github.token }}
+          path: data
       - uses: actions/download-artifact@v4
         if: steps.archive.outputs.exists == 'false'
         with:
@@ -49,8 +60,12 @@ jobs:
       - if: steps.archive.outputs.exists == 'false'
         run: |
           tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
-          rm -rf site-data
-          mv bootstrap-pages/site-data site-data
+          cp bootstrap-pages/site-data/population.json data/population-cache.json
+      - run: |
+          python scripts/validate.py --offline
+          python scripts/build_site.py
+          python scripts/statistics_audit.py
+          python scripts/lulea_findings.py
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           mkdir -p audit/screenshots
