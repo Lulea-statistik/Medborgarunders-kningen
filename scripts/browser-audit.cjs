@@ -247,6 +247,39 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       const names=page.locator('table').filter({has:page.locator('#ranking')}).locator('thead th').nth(1);
       await names.click();const ns=await rows.evaluateAll(rs=>rs.map(r=>r.cells[1].textContent));assert(ns.every((v,i)=>!i||ns[i-1].localeCompare(v,'sv-SE',{numeric:true,sensitivity:'base'})<=0));
       await names.click();assert.equal(await names.getAttribute('aria-sort'),'descending');
+      // Question distribution comparison: check published data independently of ranking sort.
+      await page.locator('#questionDistStart').click();
+      await page.waitForFunction(()=>document.getElementById('questionDistStatus').textContent.includes('frågor med beräknat mått'),null,{timeout:180000});
+      assert(!(await page.locator('#questionDistStatus').textContent()).includes('kunde inte laddas'));
+      const compareRows=page.locator('#questionDistChart .question-dist-row');
+      assert(await compareRows.count()>0&&await compareRows.count()<=10);
+      const current=await page.evaluate(()=>Object.fromEntries(['year','question','background'].map(k=>[k,document.getElementById(k).value])));
+      const q=catalog.questions[current.question],cube=JSON.parse(fs.readFileSync('site-data/'+q.files[current.year],'utf8'));
+      const bi=cube.backgrounds.indexOf(current.background);
+      const municipalValues=Object.entries(cube.regions).filter(([r])=>/^(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}$/.test(r)&&!r.endsWith('00')).map(([r,v])=>v.result?.[bi]).filter(Number.isFinite).sort((a,b)=>a-b);
+      const qtl=p=>{const i=(municipalValues.length-1)*p,j=Math.floor(i);return municipalValues[j]+(municipalValues[Math.min(j+1,municipalValues.length-1)]-municipalValues[j])*(i-j)};
+      const lo=qtl(.2)-qtl(.05),mid=qtl(.575)-qtl(.425),hi=qtl(.95)-qtl(.8);
+      await page.locator('#questionDistSearch').fill(q.label);
+      const match=compareRows.filter({has:page.locator('button',{hasText:q.label})}).and(page.locator('[data-question="'+current.question+'"]'));
+      assert.equal(await match.count(),1);
+      assert.equal(Number(await match.getAttribute('data-n')),municipalValues.length);
+      assert(Math.abs(Number(await match.getAttribute('data-value'))-(qtl(.9)-qtl(.1)))<1e-8);
+      for(const [metric,expected] of [['concentration',mid>1e-8?(lo+hi)/2/mid:null],['asymmetry',hi>1e-8?lo/hi:null]]){
+       await page.locator('#questionDistMetric').selectOption(metric);
+       if(expected===null)assert.equal(await match.count(),0);
+       else assert(Math.abs(Number(await match.getAttribute('data-value'))-expected)<1e-8);
+      }
+      await page.locator('#questionDistMetric').selectOption('spread');
+      await page.locator('#questionDistSearch').fill('');
+      const vals=()=>compareRows.evaluateAll(rs=>rs.map(r=>Number(r.dataset.value)));
+      let cv=await vals();assert(cv.every((v,i)=>!i||v<=cv[i-1]));
+      if(await page.locator('#questionDistNext').isEnabled()){
+       await page.locator('#questionDistNext').click();assert((await page.locator('#questionDistPage').textContent()).startsWith('11'));
+       await page.locator('#questionDistPrev').click();
+      }
+      await page.locator('#questionDistOrder').selectOption('asc');cv=await vals();assert(cv.every((v,i)=>!i||v>=cv[i-1]));
+      await page.locator('#questionDistOrder').selectOption('desc');
+
    }
    const expectedNav=[...pages,'report.html'].sort();
    const actualNav=await page.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort());
