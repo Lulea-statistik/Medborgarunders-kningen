@@ -35,6 +35,20 @@ def main():
     old={ (e["table"],e["year"],e["question"]):e for e in json.loads((root/"manifest.json").read_text()) } if (root/"manifest.json").exists() and not args.full else {}
     inventory()
     records=json.loads(Path("data/inventory.json").read_text())
+    # A partial new survey year must not replace the validated archive.
+    old_latest=max((k[1] for k in old),default="")
+    previous_tables={t for t,y,q in old if y==old_latest}
+    years_by_table={}
+    for record in records:
+        meta=record["metadata_v2"]
+        time_axis=meta.get("role",{}).get("time",["Tid"])[0]
+        years_by_table[record["v2_id"]]=set(codes(meta["dimension"][time_axis]))
+    if previous_tables:
+        assert previous_tables<=set(years_by_table),"Previously published tables absent; review inventory"
+        newest=max(y for ys in years_by_table.values() for y in ys if y.isdigit())
+        assert newest>=old_latest,"Survey year regressed; review metadata"
+        if newest>old_latest:
+            assert all(newest in years_by_table[t] for t in previous_tables),"Partial new survey year; retry or review retired tables"
     manifest=[]
     for r in records:
         tid=r["v2_id"]; m=r["metadata_v2"]; dims=m["id"]
