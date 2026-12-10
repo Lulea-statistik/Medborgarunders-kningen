@@ -316,6 +316,64 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await focusPoint.focus();assert((await page.locator('#questionScatterDetail').textContent()).includes(q.label));
       assert(await page.locator('#questionScatterDetail button').isVisible());
       await focusPoint.evaluate(e=>e.blur());
+      // Stability: independently calculate the same municipalities across every year.
+      await page.locator('#stabilityStart').click();
+      await page.waitForFunction(()=>document.getElementById('stabilityStatus').textContent.includes('frågor jämförbara över hela perioden'),null,{timeout:180000});
+      assert(!(await page.locator('#stabilityStatus').textContent()).includes('kunde inte laddas'));
+      const years=[...catalog.years].sort(),historyRows=page.locator('#stabilityHistory tr');
+      const referenceRaw=[];
+      for(const [id,question] of Object.entries(catalog.questions)){
+       if(!years.every(y=>question.files[y]))continue;
+       const series=years.map(y=>{
+        const data=JSON.parse(fs.readFileSync('site-data/'+question.files[y],'utf8')),idx=data.backgrounds.indexOf(current.background);
+        return new Map(Object.entries(data.regions).filter(([r])=>/^(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}$/.test(r)&&!r.endsWith('00')).map(([r,o])=>[r,o.result?.[idx]]).filter(([r,v])=>Number.isFinite(v)));
+       });
+       const common=[...series[0].keys()].filter(r=>series.every(m=>m.has(r)));
+       referenceRaw.push({id,series,common});
+      }
+      function expectedStability(matched){
+       const eligible=referenceRaw.filter(x=>matched?x.common.length>=20:x.series.every(m=>m.size>=20)).map(x=>({...x,values:x.series.map(m=>{
+        const v=(matched?x.common.map(r=>m.get(r)):[...m.values()]).sort((a,b)=>a-b);
+        const q=p=>{const i=(v.length-1)*p,j=Math.floor(i);return v[j]+(v[Math.min(j+1,v.length-1)]-v[j])*(i-j)};
+        const low=q(.2)-q(.05),mid=q(.575)-q(.425),high=q(.95)-q(.8);
+        return {n:v.length,spread:q(.9)-q(.1),median:q(.5),concentration:mid>1e-8?(low+high)/2/mid:null,asymmetry:high>1e-8?low/high:null};
+       })}));
+       const refs=years.map((y,i)=>({x:medianOf(eligible.map(x=>x.values[i].spread)),y:medianOf(eligible.map(x=>x.values[i].median))}));
+       return {eligible,refs};
+      }
+      async function verifyStability(matched){
+       const e=expectedStability(matched),selected=e.eligible.find(x=>x.id===current.question);
+       assert((await page.locator('#stabilityStatus').textContent()).includes(e.eligible.length+' av '));
+       assert(selected,'Selected default question must have enough municipalities in both modes');
+       assert.equal(await historyRows.count(),years.length);
+       const actual=await historyRows.evaluateAll(rs=>rs.map(r=>({...r.dataset})));
+       for(let i=0;i<years.length;i++){
+        const a=actual[i],v=selected.values[i],ref=e.refs[i];
+        assert.equal(a.year,years[i]);assert.equal(Number(a.n),v.n);
+        for(const k of ['spread','median','concentration','asymmetry']){
+         if(v[k]===null)assert.equal(a[k],'');
+         else assert(Math.abs(Number(a[k])-v[k])<1e-8);
+        }
+        assert(Math.abs(Number(a.refX)-ref.x)<1e-8&&Math.abs(Number(a.refY)-ref.y)<1e-8);
+        assert.equal(Number(a.field),(v.median>=ref.y?0:2)+(v.spread>=ref.x?1:0));
+       }
+       assert.equal(await page.locator('#stabilityCharts svg[data-metric="median"] circle').count(),years.length);
+       assert.equal(await page.locator('#stabilityPath > span').count(),years.length);
+       const table=page.locator('#stabilityRows tr');assert(await table.count()>0&&await table.count()<=10);
+       await page.locator('#stabilitySearch').fill(q.label);
+       const row=table.and(page.locator('[data-question="'+current.question+'"]'));
+       assert.equal(await row.count(),1);
+       await page.locator('#stabilitySort').selectOption('spread');
+       const sv=selected.values.map(v=>v.spread);
+       assert(Math.abs(Number(await row.getAttribute('data-value'))-(Math.max(...sv)-Math.min(...sv)))<1e-8);
+       await page.locator('#stabilitySearch').fill('');
+       await page.locator('#stabilitySort').selectOption('shape');
+      }
+      await verifyStability(true);
+      await page.locator('#stabilityCohort').selectOption('annual');
+      await verifyStability(false);
+      await page.locator('#stabilityCohort').selectOption('matched');
+
 
 
    }
