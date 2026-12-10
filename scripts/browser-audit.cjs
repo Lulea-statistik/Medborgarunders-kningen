@@ -279,6 +279,44 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       }
       await page.locator('#questionDistOrder').selectOption('asc');cv=await vals();assert(cv.every((v,i)=>!i||v>=cv[i-1]));
       await page.locator('#questionDistOrder').selectOption('desc');
+      // The scatter must include every eligible question, even with an undefined ratio.
+      const scatter=page.locator('#questionScatterPlot'),points=scatter.locator('.scatter-point');
+      const referencePoints=[];
+      for(const [id,question] of Object.entries(catalog.questions)){
+       if(!question.files[current.year])continue;
+       const data=JSON.parse(fs.readFileSync('site-data/'+question.files[current.year],'utf8'));
+       const idx=data.backgrounds.indexOf(current.background);
+       const v=Object.entries(data.regions).filter(([r])=>/^(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}$/.test(r)&&!r.endsWith('00')).map(([r,o])=>o.result?.[idx]).filter(Number.isFinite).sort((a,b)=>a-b);
+       if(v.length<20)continue;
+       const quantile=p=>{const i=(v.length-1)*p,j=Math.floor(i);return v[j]+(v[Math.min(j+1,v.length-1)]-v[j])*(i-j)};
+       referencePoints.push({id,x:quantile(.9)-quantile(.1),y:quantile(.5)});
+      }
+      const medianOf=values=>{const v=[...values].sort((a,b)=>a-b);return (v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2};
+      const rx=medianOf(referencePoints.map(p=>p.x)),ry=medianOf(referencePoints.map(p=>p.y));
+      assert(Math.abs(Number(await scatter.getAttribute('data-reference-x'))-rx)<1e-8);
+      assert(Math.abs(Number(await scatter.getAttribute('data-reference-y'))-ry)<1e-8);
+      const actual=await points.evaluateAll(gs=>gs.map(g=>({id:g.dataset.question,x:Number(g.dataset.spread),y:Number(g.dataset.median),field:Number(g.dataset.field)})));
+      assert.equal(actual.length,referencePoints.length);
+      const counts=[0,0,0,0];
+      for(const p of referencePoints){
+       const a=actual.find(x=>x.id===p.id);assert(a);
+       assert(Math.abs(a.x-p.x)<1e-8&&Math.abs(a.y-p.y)<1e-8);
+       const field=(p.y>=ry?0:2)+(p.x>=rx?1:0);assert.equal(a.field,field);counts[field]++;
+      }
+      assert.deepEqual(await page.locator('#questionScatterFields > div').evaluateAll(ds=>ds.map(d=>Number(d.dataset.count))),counts);
+      assert.equal(await points.filter({has:page.locator('circle')}).count(),referencePoints.length);
+      assert.equal(await scatter.locator('.scatter-point.current').getAttribute('data-question'),current.question);
+      await page.locator('#questionDistSearch').fill(q.label);
+      assert.equal(await points.count(),referencePoints.length);
+      assert.equal(Number(await scatter.getAttribute('data-reference-x')),rx);
+      assert.equal(Number(await scatter.getAttribute('data-reference-y')),ry);
+      assert.equal(await scatter.locator('[data-question="'+current.question+'"]').getAttribute('data-match'),'true');
+      await page.locator('#questionDistSearch').fill('');
+      const focusPoint=scatter.locator('[data-question="'+current.question+'"]');
+      await focusPoint.focus();assert((await page.locator('#questionScatterDetail').textContent()).includes(q.label));
+      assert(await page.locator('#questionScatterDetail button').isVisible());
+      await focusPoint.evaluate(e=>e.blur());
+
 
    }
    const expectedNav=[...pages,'report.html'].sort();
