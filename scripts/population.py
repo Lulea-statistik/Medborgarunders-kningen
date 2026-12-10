@@ -1,5 +1,6 @@
 import itertools,re,json,os
 from pathlib import Path
+from datetime import date
 from inventory import get,V2
 from download import codes,at,post_data
 
@@ -13,12 +14,25 @@ def fetch_population(catalog,out):
     saved=json.loads(cache.read_text()) if cache.exists() and os.environ.get('FULL_REFRESH')!='1' else {'years':{},'sources':{}}
     result={y:v for y,v in saved['years'].items() if y in catalog['years']}
     sources={y:v for y,v in saved['sources'].items() if y in result}
+    pending=[]
     for tid,years in [("TAB628",[y for y in catalog["years"] if y not in result])]:
         if not years: continue
-        if os.environ.get('OFFLINE_DATA')=='1': raise RuntimeError('Befolkningsdata saknas i arkivet')
+        # An unfinished calendar year cannot have a 31 December observation.
+        future=[y for y in years if int(y)>=date.today().year]
+        pending.extend(future); years=[y for y in years if y not in future]
+        if not years: continue
+        if os.environ.get('OFFLINE_DATA')=='1':
+            previous_pending=set(saved.get('pending_years',[]))
+            assert set(years)<=previous_pending,'Befolkningsdata saknas i arkivet'
+            pending.extend(years); continue
         meta=get(V2+"/tables/"+tid+"/metadata?lang=sv")
         dims=meta["id"]
         assert set(dims)=={"Region","Kon","ContentsCode","Tid"},(tid,dims)
+        available=set(codes(meta["dimension"]["Tid"]))
+        missing=[y for y in years if y not in available]
+        assert all(int(y)>=date.today().year-1 for y in missing),(tid,missing)
+        pending.extend(missing); years=[y for y in years if y in available]
+        if not years: continue
         selection={}
         for d in dims:
             labels=meta["dimension"][d]["category"]["label"]
@@ -46,7 +60,7 @@ def fetch_population(catalog,out):
             assert len(result[y])==290 and "2580" in result[y],(tid,y)
             sources[y]=tid
             print("Population",y,tid,len(result[y]),"Lulea",result[y]["2580"])
-    assert set(result)==set(catalog["years"])
-    cache.write_text(json.dumps({"years":result,"sources":sources},ensure_ascii=False),encoding="utf-8")
+    assert set(result).isdisjoint(pending) and (set(result)|set(pending))==set(catalog["years"])
+    cache.write_text(json.dumps({"years":result,"sources":sources,"pending_years":sorted(pending)},ensure_ascii=False),encoding="utf-8")
     path=Path(out)/"population.json"
-    path.write_text(json.dumps({"years":result,"sources":sources,"reference":"31 december"},ensure_ascii=False),encoding="utf-8")
+    path.write_text(json.dumps({"years":result,"sources":sources,"reference":"31 december","pending_years":sorted(pending)},ensure_ascii=False),encoding="utf-8")
