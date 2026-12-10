@@ -72,7 +72,7 @@ function drawGeo(){
  const refs=['pop10','pop25','pop20'].map(k=>geoRef(x.p,d.peer_sets[k],true)),vals=refs.map(z=>z.v).filter(Number.isFinite);
  frow($('geoSensitivity'),[x.q.label,...refs.map(z=>fmt(z.v)+' / '+z.n),fmt(vals.length>=2?Math.max(...vals)-Math.min(...vals):null)]);
  }
- $('geoStatus').textContent=y+' · '+ids.length+' valda jämförelsekommuner · '+rows.length+' frågor med Luleåvärden · Luleå '+fmt(d.population)+' invånare';
+ $('geoStatus').textContent=y+' · '+ids.length+' valda jämförelsekommuner · '+rows.length+' frågor med Luleåvärden'+(Number.isFinite(d.population)?' · Luleå '+fmt(d.population)+' invånare':' · Folkmängd 31 december saknas; storleksbaserade jämförelser visas inte.');
 }
 
 async function initGeo(){try{findings=await load('lulea-findings.json');opts('geoYear',Object.fromEntries(findings.years.map(y=>[y,y])),findings.years.at(-1));for(const id of ['geoYear','geoPair','geoPeers','geoFilter'])$(id).onchange=drawGeo;drawGeo();}catch(e){$('geoStatus').textContent='Geografisk fördjupning kunde inte laddas: '+e.message}}
