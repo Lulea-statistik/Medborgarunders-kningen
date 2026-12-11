@@ -449,7 +449,7 @@ function paintCharacter(){
    const label=(cat.backgrounds[k.split('|')[0]]||k.split('|')[0])+' / '+(k.endsWith('matched')?'matchat':'årligt');const name=el('div','char-heat-label',label);name.setAttribute('role','rowheader');row.append(name);
    for(const [side,scale,object] of [['lower','raw',a.raw],['lower','logit',a.transformed[clip]],['upper','raw',b.raw],['upper','logit',b.transformed[clip]]]){
     const p=object.panels.find(z=>z.key===k),v=panelHit(p),cell=el('div','char-heat-cell',v===null?'–':v+'/'+n);cell.setAttribute('role','cell');cell.dataset.side=side;cell.dataset.scale=scale;cell.dataset.valid=String(v!==null);cell.dataset.pass=String(v!==null&&v>=d.required);
-    if(v!==null){const t=v/n;cell.style.background=scale==='raw'?'rgba(57,121,158,'+(0.08+0.88*t)+')':'rgba(166,107,37,'+(0.08+0.88*t)+')';cell.style.color=t>=.7?'white':'#203040'}
+    if(v!==null){const t=v/n;cell.style.background=scale==='raw'?'rgba(57,121,158,'+(0.06+0.56*t)+')':'rgba(166,107,37,'+(0.06+0.56*t)+')';cell.style.color='#142b3b'}
     cell.title=label+' · '+(side==='lower'?'nedre':'övre')+' · '+(scale==='raw'?'procent':'logit')+': '+(v===null?'otillräckligt underlag':v+' av '+n+' år'+(v>=d.required?' – panelkravet uppfyllt':''));row.append(cell)
    }panels.append(row)
   }
