@@ -1011,7 +1011,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  }
  await verifyRobust([latest],annualEligible);
  await sim.locator('#period').selectOption('pooled');
- await sim.waitForFunction(()=>!document.querySelector('#robustContent').hidden&&document.querySelector('#robustStatus').textContent.includes('2021, 2022'),{},{timeout:180000});
+ await sim.waitForFunction(period=>!document.querySelector('#robustContent').hidden&&document.querySelector('#robustStatus').textContent.includes(period),ty.join(', '),{timeout:180000});
  await verifyRobust(ty,pooledEligible);
  await sim.locator('#themeMode').selectOption('absolute');
  await sim.screenshot({path:'audit/screenshots/similarity.html.png',fullPage:true});
