@@ -1,0 +1,136 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kommunlikhet och kluster · Medborgarundersökningen</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#203040;font:16px system-ui,sans-serif}header{background:#17364b;color:white;padding:22px max(20px,calc((100vw - 1300px)/2))}h1{font-size:26px;margin:0}header p{margin:6px 0}main{max-width:1300px;margin:auto;padding:16px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;padding:16px;background:white;border:1px solid #d5dce2;border-radius:8px}label{display:grid;gap:4px;font-size:13px;font-weight:600}select,input{padding:8px;font:inherit;width:100%;border:1px solid #aebac4;border-radius:4px;background:white}section{background:white;margin-top:16px;padding:20px;border:1px solid #d5dce2;border-radius:8px}h2{font-size:21px}h3{font-size:17px;margin:14px 0 8px}.muted{color:#596b78;font-size:14px}.scroll{overflow:auto}button{cursor:pointer;color:inherit;font:inherit}button:focus-visible{outline:2px solid #17364b;outline-offset:3px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #e4e9ed;text-align:left}th{background:#f4f6f8}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}a{color:inherit}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}.card{border:1px solid #d5dce2;border-radius:6px;padding:12px}.card strong{display:block;font-size:24px}.note{background:#edf3f7;border-left:3px solid #39799e;padding:10px 12px}.cluster-card{border:1px solid #d5dce2;border-top:4px solid var(--cluster);border-radius:5px;padding:10px;text-align:left;background:white;width:100%}.cluster-card[aria-pressed=true]{outline:2px solid #17364b;outline-offset:2px}.cluster-card strong{font-size:20px;display:block}.cluster-card small{display:block;margin:4px 0}.dots{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}.dots i{width:8px;height:8px;background:var(--cluster);border-radius:2px;display:block}.dots i.selected{outline:2px solid #203040;outline-offset:1px}.distance-row{display:grid;grid-template-columns:minmax(105px,1.3fr) minmax(65px,3fr) 64px minmax(60px,.8fr);align-items:center;gap:8px;margin:7px 0;font-size:14px}.distance-row button{border:0;background:none;text-decoration:underline;text-align:left;padding:3px 0}.track{background:#e8eef2;height:13px;border-radius:3px;overflow:hidden}.track i{display:block;height:100%;background:#39799e}.pill{font-size:12px;color:#425767}.heat{display:grid;gap:3px;align-items:stretch;min-width:540px;font-size:13px}.heat .head{padding:5px;text-align:center;font-weight:600}.heat .theme{align-self:center;padding:5px}.heat .cell{padding:7px 3px;text-align:center;font-weight:600;border:1px solid #d5dce2;border-radius:3px;font-variant-numeric:tabular-nums}.heat .cell.selected{outline:2px solid #203040;outline-offset:-2px}.quality{display:flex;align-items:flex-end;gap:10px;height:100px;margin:12px 0}.quality button{display:flex;flex:1;align-items:center;justify-content:flex-end;flex-direction:column;gap:3px;border:1px solid #d5dce2;background:white;border-radius:4px;height:100%;padding:5px;font-size:12px}.quality button[aria-pressed=true]{outline:2px solid #17364b}.quality i{display:block;width:60%;max-width:32px;background:#39799e;border-radius:3px}.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}.members{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px}.members button{border:1px solid #d5dce2;background:#fff;border-radius:4px;text-align:left;padding:5px 8px;font-size:13px}.members button.active{border:2px solid #17364b;background:#edf3f7}.pair-list{list-style:none;padding:0;margin:8px 0}.pair-list li{display:grid;grid-template-columns:minmax(0,1fr) 65px;gap:8px;padding:6px 0;border-bottom:1px solid #e4e9ed;font-size:13px}.pair-list li span:last-child{text-align:right;font-variant-numeric:tabular-nums}.source{font-size:13px;color:#596b78}@media(max-width:750px){main{padding:8px}section{padding:12px}.split{grid-template-columns:1fr}.distance-row{grid-template-columns:minmax(90px,1.2fr) minmax(40px,2fr) 54px}.distance-row .pill{grid-column:1/-1}.quality{gap:4px}}
+</style><link rel="stylesheet" href="shared-ui.css?v=64"><link rel="icon" type="image/x-icon" href="https://lulea-statistik.github.io/BR-brottsstatistik/kommun-favicon.ico?v=2"></head><body><header><div class="brand-heading"><img src="https://lulea-statistik.github.io/BR-brottsstatistik/lulea-kommun-mark.png?v=3" alt="Luleå kommun"><h1>Luleå kommun · Medborgarundersökningen</h1></div><p>Kommunlikhet och kluster</p><nav><a href="summary.html">Samlad analys</a> <a href="index.html">Översikt</a> <a href="ranking.html">Kommunranking</a> <a href="trends.html">Andelar och tidsserier</a> <a href="background.html">Medborgarnas bakgrund</a> <a href="gender.html">Könsskillnader</a> <a href="age.html">Åldersskillnader</a> <a href="income.html">Inkomstskillnader</a> <a href="locality.html">Tätortsskillnader</a> <a href="skr.html">SKR:s kommungrupper</a></nav></header><main>
+<section><h2>Vilka kommuner har liknande svarsmönster?</h2><p>Jämför samtliga frågor med publicerad andel höga betyg för samtliga respondenter. Kommuner med små skillnader fråga för fråga är mer lika; kluster grupperar kommuner med liknande resultatprofiler.</p><div class="filters"><label>Kommun<select id="region"></select></label><label>Analysperiod<select id="period"><option value="annual">Enskilt år</option><option value="pooled">Alla år gemensamt</option></select></label><label>År<select id="year"></select></label><label>Minsta svarstäckning per år<select id="coverage"><option value="90">90 % (huvudval)</option><option value="95">95 %</option><option value="100">100 %</option></select></label><label>Antal kluster<select id="clusterCount"><option value="auto">Automatiskt (2–8)</option></select></label></div><p id="status" role="status" aria-live="polite">Laddar SCB-data…</p><div id="coverageCards" class="cards"></div><p id="selectionNote" class="note" hidden></p></section>
+<section><h2>Kommuner som liknar vald kommun</h2><p class="muted">Lägre avstånd = mer lika svar. Avståndet är roten ur medelvärdet av de kvadrerade skillnaderna i procentenheter (RMS).</p><div id="nearest"></div><div id="pairDetail"></div></section>
+<section><h2>Kluster av kommuner</h2><p class="muted">Hierarkisk klustring med genomsnittligt avstånd mellan grupper. Välj ett kluster för att se kommunerna som ingår; välj en kommun för att jämföra dess svar.</p><div id="clusterQuality" class="quality" aria-label="Silhuettvärden för antal kluster"></div><p id="qualityNote" class="muted"></p><div id="clusterCards" class="cards"></div><div class="split"><div><h3 id="memberTitle">Kommuner i klustret</h3><label>Sök i klustret<input id="memberSearch" type="search" placeholder="Kommunnamn"></label><div id="clusterMembers" class="members"></div></div><div><h3>Vad skiljer klustren åt?</h3><p class="muted">Genomsnittligt resultat per kluster och tema relativt alla inkluderade kommuner, beräknat fråga för fråga och år för år. Positiva tal innebär högre andel höga betyg än jämförelsegruppen.</p><div class="scroll"><div id="themeHeat" class="heat"></div></div></div></div></section>
+<section><h2>Metod och begränsningar</h2><p>Enskilt år: varje fråga väger lika. Alla år gemensamt: varje kombination av fråga och år behålls, utan att först slå ihop årsresultaten; varje år får samma vikt. Endast kommuner med tillräcklig täckning i <em>varje</em> valt år ingår. Nationella och regionala aggregat ingår inte. Endast direkt publicerade SCB-resultat används, inte tillfälliga rapportvärden eller imputerade värden.</p><p>Avstånd beräknas på gemensamma publicerade svar för varje kommunpar; därför kan underlaget variera något mellan par och avståndet behöver inte uppfylla triangelolikheten. Inga saknade värden ersätts med noll. Vid 100 % täckning blir underlaget identiskt. Klustringen är explorativ, inte ett statistiskt test. Silhuettvärdet (−1 till +1) beskriver hur väl en kommun passar sitt kluster relativt andra kluster; högre är bättre, men även det bästa alternativet kan vara svagt. En ensam kommun får silhuett 0. Klusternummer har ingen inneboende betydelse och kan ändras med period eller kriterier.</p><p>Resultatprofiler är aggregerade kommunvärden, inte individers gemensamma åsikter. Likhet kan bero på bland annat sammansättning, svarsbortfall, faktisk service och förväntningar. Mätosäkerhet används inte som vikt; små avstånd behöver inte vara statistiskt säkerställda. Teman med fler frågor påverkar avståndet mer. Temaprofilen är en beskrivning, inte underlaget för klustring.</p><p class="source">Källa: SCB:s medborgarundersökning, andel höga betyg. Samma direktpublicerade resultat som övriga analyssidor.</p></section></main>
+<script>
+/* similarity-core-start */
+const isMunicipal=r=>/^(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}$/.test(r)&&!r.endsWith('00');
+const finite=v=>Number.isFinite(v)&&v>=0&&v<=100;
+function prepareSimilarity(cat,yearData,years,coverage){
+ const regions=Object.keys(cat.regions).filter(isMunicipal).sort(),features=[],byYear=[];
+ for(const y of years){
+  const summary=yearData[y];if(!summary||typeof summary!=='object')throw Error('Årsunderlag saknas: '+y);
+  const keys=Object.keys(cat.questions).filter(id=>cat.questions[id].files[y]&&summary[id]&&regions.some(r=>finite(summary[id].values?.[r]))).sort();
+  if(!keys.length)throw Error('Inga publicerade kommunvärden '+y);
+  const start=features.length;for(const id of keys)features.push({id,year:y,theme:cat.questions[id].table,label:cat.questions[id].label,values:summary[id].values});
+  byYear.push({year:y,start,end:features.length,count:keys.length,catalogCount:Object.keys(cat.questions).filter(id=>cat.questions[id].files[y]).length});
+ }
+ const rows=regions.map(id=>({id,v:features.map(f=>finite(f.values?.[id])?f.values[id]:null)}));
+ for(const row of rows){row.counts=byYear.map(z=>row.v.slice(z.start,z.end).filter(finite).length);row.eligible=row.counts.every((n,i)=>n>=Math.ceil(byYear[i].count*coverage/100-1e-9))}
+ const eligible=rows.filter(r=>r.eligible);
+ return {years,features,byYear,rows,eligible,coverage};
+}
+function pairDistance(a,b,byYear){
+ let mse=0,total=0;const counts=[];
+ for(const z of byYear){let sq=0,n=0;for(let i=z.start;i<z.end;i++)if(finite(a.v[i])&&finite(b.v[i])){sq+=(a.v[i]-b.v[i])**2;n++}
+  if(!n)return null;mse+=sq/n;total+=n;counts.push(n)}
+ return {distance:Math.sqrt(mse/byYear.length),total,counts};
+}
+function buildDistances(data){
+ const rows=data.eligible,n=rows.length,D=Array.from({length:n},()=>new Float64Array(n)),shared=Array.from({length:n},()=>new Uint16Array(n));
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const p=pairDistance(rows[i],rows[j],data.byYear);if(!p)throw Error('Gemensamma frågor saknas');D[i][j]=D[j][i]=p.distance;shared[i][j]=shared[j][i]=p.total}
+ return {D,shared};
+}
+function hierarchy(D){
+ const n=D.length,work=D.map(r=>Float64Array.from(r)),active=Array.from({length:n},(_,i)=>i),groups=Array.from({length:n},(_,i)=>[i]),cuts={};
+ while(active.length>=2){
+  if(active.length<=8)cuts[active.length]=active.map(i=>groups[i].slice());
+  let a=-1,b=-1,best=Infinity;
+  for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){const x=active[i],y=active[j],v=work[x][y];if(v<best){best=v;a=x;b=y}}
+  const na=groups[a].length,nb=groups[b].length;
+  for(const c of active)if(c!==a&&c!==b)work[a][c]=work[c][a]=(na*work[a][c]+nb*work[b][c])/(na+nb);
+  groups[a]=groups[a].concat(groups[b]);active.splice(active.indexOf(b),1);
+ }
+ return cuts;
+}
+function silhouette(D,groups){
+ if(!groups||groups.length<2)return null;let total=0;
+ for(let g=0;g<groups.length;g++)for(const i of groups[g]){
+  if(groups[g].length===1)continue;
+  const a=groups[g].reduce((s,j)=>s+D[i][j],0)/(groups[g].length-1);
+  let b=Infinity;for(let h=0;h<groups.length;h++)if(h!==g)b=Math.min(b,groups[h].reduce((s,j)=>s+D[i][j],0)/groups[h].length);
+  total+=Math.max(a,b)>0?(b-a)/Math.max(a,b):0;
+ }
+ return total/D.length;
+}
+function analyzeSimilarity(data){
+ const {D,shared}=buildDistances(data),cuts=data.eligible.length>=3?hierarchy(D):{},quality={};
+ for(const [k,g] of Object.entries(cuts))if(+k<data.eligible.length)quality[k]=silhouette(D,g);
+ const best=Object.keys(quality).sort((a,b)=>quality[b]-quality[a]||+a-+b)[0]||null;
+ return {data,D,shared,cuts,quality,best};
+}
+function clusterProfiles(data,groups){
+ const sums=groups.map(()=>new Map()),rows=data.eligible;
+ for(let f=0;f<data.features.length;f++){
+  const all=rows.map(r=>r.v[f]).filter(finite);if(!all.length)continue;const ref=all.reduce((a,b)=>a+b,0)/all.length;
+  for(let g=0;g<groups.length;g++){const vals=groups[g].map(i=>rows[i].v[f]).filter(finite);if(!vals.length)continue;
+   const feature=data.features[f],key=feature.theme+'|'+feature.year,arr=sums[g].get(key)||[];arr.push(vals.reduce((a,b)=>a+b,0)/vals.length-ref);sums[g].set(key,arr)}
+ }
+ const themes=[...new Set(data.features.map(f=>f.theme))];
+ return themes.map(theme=>({theme,values:sums.map(m=>{
+  const means=data.years.map(y=>m.get(theme+'|'+y)).filter(a=>a?.length).map(a=>a.reduce((s,v)=>s+v,0)/a.length);return means.length===data.years.length?means.reduce((s,v)=>s+v,0)/means.length:null
+ })}));
+}
+/* similarity-core-end */
+const $=id=>document.getElementById(id),fmt=(x,n=1)=>Number.isFinite(x)?x.toLocaleString('sv-SE',{minimumFractionDigits:n,maximumFractionDigits:n}):'–';
+const colors=['#39799e','#b16c29','#26805d','#8763a4','#b74e52','#657a37','#247e86','#7c6757'];
+let cat,model=null,selectedCluster=null,pairRegion=null,request=0,activeKey='',cache=new Map();
+const el=(tag,cls,t)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(t!==undefined)a.textContent=t;return a};
+const name=r=>cat.regions[r]||r;
+function opts(id,entries,selected){const s=$(id);s.replaceChildren(...entries.map(([v,t])=>new Option(t,v)));if([...s.options].some(o=>o.value===selected))s.value=selected}
+async function load(path){if(!cache.has(path))cache.set(path,fetch('site-data/'+path,{cache:'no-cache',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status+' – '+path);return r.json()}).catch(e=>{cache.delete(path);throw e}));return cache.get(path)}
+function url(){const p=new URLSearchParams({region:$('region').value,period:$('period').value,year:$('year').value,coverage:$('coverage').value,k:$('clusterCount').value});history.replaceState(null,'','?'+p)}
+function clear(){for(const id of ['coverageCards','nearest','pairDetail','clusterQuality','clusterCards','clusterMembers','themeHeat','qualityNote'])$(id).replaceChildren();$('selectionNote').hidden=true;$('memberTitle').textContent='Kommuner i klustret'}
+function card(label,value,detail){const c=el('div','card');c.append(el('div','muted',label),el('strong','',value),el('div','muted',detail));$('coverageCards').append(c)}
+function chooseRegion(r){$('region').value=r;$('region').dispatchEvent(new Event('change',{bubbles:true}))}
+function renderPair(row,other){
+ const host=$('pairDetail');host.replaceChildren();if(!row||!other)return;
+ const data=model.data,p=pairDistance(row,other,data.byYear);
+ host.append(el('h3','','Jämför med '+name(other.id)),el('p','muted',p.total+'/'+data.features.length+' gemensamma fråge-årsvärden · '+data.byYear.map((z,i)=>z.year+': '+p.counts[i]+'/'+z.count).join(' · ')));
+ const diffs=data.features.flatMap((f,i)=>finite(row.v[i])&&finite(other.v[i])?[{...f,a:row.v[i],b:other.v[i],diff:row.v[i]-other.v[i]}]:[]).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)||a.id.localeCompare(b.id));
+ host.append(el('div','muted','Största skillnaderna ('+name(row.id)+' minus '+name(other.id)+', procentenheter)'));
+ const list=el('ul','pair-list');for(const f of diffs.slice(0,5)){const li=el('li');li.append(el('span','',f.label+' · '+f.year),el('span','',(f.diff>0?'+':'')+fmt(f.diff)+' pe'));li.title=name(row.id)+': '+fmt(f.a)+' %; '+name(other.id)+': '+fmt(f.b)+' %';list.append(li)}host.append(list);
+}
+function render(){
+ if(!model)return;
+ clear();const {data,D,shared,cuts,quality,best}=model,rows=data.eligible,n=rows.length,region=$('region').value,index=rows.findIndex(r=>r.id===region),raw=data.rows.find(r=>r.id===region);
+ const k=$('clusterCount').value==='auto'?best:$('clusterCount').value,groups=(cuts[k]||[]).map(g=>g.slice().sort((a,b)=>rows[a].id.localeCompare(rows[b].id))).sort((a,b)=>b.length-a.length||rows[a[0]].id.localeCompare(rows[b[0]].id)),membership=new Map(groups.flatMap((g,i)=>g.map(x=>[x,i])));
+ $('status').textContent=data.years.join(', ')+' · '+n+' av '+data.rows.length+' kommuner uppfyller täckningskravet · '+data.features.length+' fråge-årsvärden';
+ card('Inkluderade kommuner',n+'/'+data.rows.length,'Minst '+data.coverage+' % per år');
+ card('Fråge-årsvärden',String(data.features.length),data.byYear.map(z=>z.year+': '+z.count+'/'+z.catalogCount).join(' · '));
+ card('Kluster',groups.length?String(groups.length):'–',groups.length?'Silhuett '+fmt(quality[k],2):'Minst 3 kommuner krävs');
+ card(name(region),index>=0&&groups.length?'Kluster '+(membership.get(index)+1):'–',raw?data.byYear.map((z,i)=>z.year+': '+raw.counts[i]+'/'+z.count).join(' · '):'Underlag saknas');
+ $('selectionNote').hidden=false;$('selectionNote').textContent=index<0?name(region)+' uppfyller inte täckningskravet för varje valt år. Kommunen utesluts från klustring och likhetsranking; inga saknade värden fylls i.':name(region)+' ingår i analysen. '+(groups.length?'Kluster '+(membership.get(index)+1)+' innehåller '+groups[membership.get(index)].length+' kommuner.':'');
+ if(index>=0&&n>1){
+  const nearest=rows.map((r,j)=>({j,r,d:D[index][j],shared:shared[index][j]})).filter(x=>x.j!==index).sort((a,b)=>a.d-b.d||a.r.id.localeCompare(b.r.id));
+  const top=nearest.slice(0,10),max=Math.max(1,...top.map(x=>x.d));if(!nearest.some(x=>x.r.id===pairRegion))pairRegion=nearest[0]?.r.id;
+  for(const [i,x] of top.entries()){const line=el('div','distance-row'),btn=el('button','',(i+1)+'. '+name(x.r.id));btn.type='button';btn.dataset.region=x.r.id;btn.onclick=()=>{pairRegion=x.r.id;renderPair(rows[index],x.r)};const bar=el('div','track'),fill=el('i');fill.style.width=x.d/max*100+'%';bar.append(fill);line.dataset.distance=String(x.d);line.dataset.region=x.r.id;line.append(btn,bar,el('strong','num',fmt(x.d)+' pe'),el('span','pill',x.shared+'/'+data.features.length+' · '+(membership.has(x.j)?'K'+(membership.get(x.j)+1):'–')));$('nearest').append(line)}
+  renderPair(rows[index],nearest.find(x=>x.r.id===pairRegion)?.r);
+ }else $('nearest').textContent='Ingen likhetsranking för valt underlag.';
+ for(const [key,value] of Object.entries(quality)){const b=el('button');b.type='button';b.dataset.k=key;b.setAttribute('aria-pressed',String(key===k));const bar=el('i');bar.style.height=(Math.max(0,value)+0.02)*55+'px';b.append(el('span','',fmt(value,2)),bar,el('strong','',key+' kl.'));b.onclick=()=>{$('clusterCount').value=key;selectedCluster=null;url();render()};$('clusterQuality').append(b)}
+ $('qualityNote').textContent=best?'Högsta silhuett inom 2–8 kluster: '+best+' kluster ('+fmt(quality[best],2)+'). '+(quality[best]<.25?'Svag separation: grupperna ska tolkas försiktigt.':'Explorativa grupper; kvaliteten är inte ett signifikanstest.'):'För få kommuner för klustring.';
+ if(!groups.length){$('clusterMembers').textContent='Inga kluster för valt underlag.';return}
+ if(selectedCluster===null||selectedCluster>=groups.length)selectedCluster=index>=0?membership.get(index):0;
+ for(const [g,ids] of groups.entries()){const c=el('button','cluster-card');c.type='button';c.dataset.cluster=String(g+1);c.style.setProperty('--cluster',colors[g]);c.setAttribute('aria-pressed',String(g===selectedCluster));c.append(el('strong','','Kluster '+(g+1)),el('span','',ids.length+' kommuner'),el('small','',ids.includes(index)?name(region)+' ingår':''));
+  const dots=el('div','dots');for(const j of ids){const dot=el('i',j===index?'selected':'');dot.title=name(rows[j].id);dots.append(dot)}c.append(dots);c.onclick=()=>{selectedCluster=g;render()};$('clusterCards').append(c)}
+ const members=groups[selectedCluster].map(j=>rows[j].id).sort((a,b)=>name(a).localeCompare(name(b),'sv'));
+ $('memberTitle').textContent='Kluster '+(selectedCluster+1)+' · '+members.length+' kommuner';
+ const search=$('memberSearch').value.toLocaleLowerCase('sv-SE');for(const id of members.filter(r=>name(r).toLocaleLowerCase('sv-SE').includes(search))){const b=el('button',id===region?'active':'',name(id));b.type='button';b.dataset.region=id;b.onclick=()=>chooseRegion(id);$('clusterMembers').append(b)}
+ const heat=$('themeHeat');heat.style.gridTemplateColumns='minmax(150px,1.5fr) repeat('+groups.length+',minmax(58px,1fr))';heat.append(el('div','head','Tema'));for(let i=0;i<groups.length;i++)heat.append(el('div','head','K'+(i+1)));
+ const profiles=clusterProfiles(data,groups),m=Math.max(1,...profiles.flatMap(p=>p.values.filter(Number.isFinite).map(Math.abs)));
+ for(const p of profiles){heat.append(el('div','theme',cat.tables[p.theme]||p.theme));for(let i=0;i<groups.length;i++){const v=p.values[i],c=el('div','cell'+(i===selectedCluster?' selected':''),Number.isFinite(v)?(v>0?'+':'')+fmt(v):'–');if(Number.isFinite(v)){const a=.06+.48*Math.abs(v)/m;c.style.background=v>=0?'rgba(38,128,93,'+a+')':'rgba(183,78,82,'+a+')'}c.title=(cat.tables[p.theme]||p.theme)+' · K'+(i+1)+' · '+fmt(v)+' procentenheter';heat.append(c)}}
+}
+async function update(){
+ const token=++request,years=$('period').value==='pooled'?cat.years:[$('year').value],coverage=Number($('coverage').value),key=years.join(',')+'|'+coverage;$('year').disabled=$('period').value==='pooled';url();
+ if(model&&key===activeKey){selectedCluster=null;pairRegion=null;render();return}
+ clear();$('status').textContent='Laddar och jämför kommunernas svar…';model=null;
+ try{const values=await Promise.all(years.map(y=>load('summary/'+y+'.json')));if(token!==request)return;const data=prepareSimilarity(cat,Object.fromEntries(years.map((y,i)=>[y,values[i]])),years,coverage);model=analyzeSimilarity(data);activeKey=key;selectedCluster=null;pairRegion=null;const old=$('clusterCount').value;opts('clusterCount',[['auto','Automatiskt (2–8)'],...Object.keys(model.quality).map(k=>[k,k+' kluster'])],old);url();render()}catch(e){if(token===request){model=null;clear();$('status').textContent='Analysen kunde inte genomföras: '+e.message}}
+}
+(async()=>{cat=await load('catalog.json');if(cat.result_policy!=='direct_scb_only_v1'||!cat.summary_available)throw Error('Äldre eller ofullständigt datapaket. Uppdatera webbplatsen.');
+ const p=new URLSearchParams(location.search);opts('region',Object.entries(cat.regions).filter(([r])=>isMunicipal(r)).sort((a,b)=>a[1].localeCompare(b[1],'sv')),p.get('region')||'2580');opts('year',cat.years.map(y=>[y,y]),p.get('year')||cat.years.at(-1));if(p.get('period')==='pooled')$('period').value='pooled';if(['90','95','100'].includes(p.get('coverage')))$('coverage').value=p.get('coverage');opts('clusterCount',[['auto','Automatiskt (2–8)'],...Array.from({length:7},(_,i)=>[String(i+2),(i+2)+' kluster'])],p.get('k')||'auto');
+ for(const id of ['region','period','year','coverage'])$(id).onchange=update;$('clusterCount').onchange=()=>{selectedCluster=null;url();render()};$('memberSearch').oninput=()=>render();await update()
+})().catch(e=>{$('status').textContent=e.message});
+</script><script src="shared-ui.js?v=65"></script></body></html>
