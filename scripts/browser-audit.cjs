@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -863,6 +863,49 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert(completeEligible.every(r=>pooledEligible.includes(r)));
  await sim.locator('#coverage').selectOption('90');await verifySim(catalog.years,90);
  if(pooledEligible.length)await sim.locator('#region').selectOption(pooledEligible.includes('2580')?'2580':pooledEligible[0]);
+
+ // Fixed longitudinal question sets, independent of the current single-year filter.
+ const ty=catalog.years.slice().sort(),tt=core.THEME_GROUPS;
+ const common=tt.map(t=>t.questions.filter(id=>ty.every(y=>direct[y][id])));
+ const fixed={};
+ for(const id of pooledEligible){
+  const matched=common.map(qs=>qs.filter(q=>ty.every(y=>Number.isFinite(direct[y][q][id]))));
+  if(matched.some((qs,i)=>!common[i].length||qs.length<Math.ceil(.9*common[i].length-1e-9)))continue;
+  const raw=ty.map(y=>matched.map(qs=>qs.reduce((s,q)=>s+direct[y][q][id],0)/qs.length));
+  const levels=raw.map(v=>v.reduce((a,b)=>a+b,0)/tt.length);
+  fixed[id]={raw,levels,counts:matched.map(qs=>qs.length)};
+ }
+ const fixedIds=Object.keys(fixed).sort();
+ const pos=v=>{const w=v.map(x=>Math.max(0,x)),sum=w.reduce((a,b)=>a+b,0);return {x:sum>1e-10?w.reduce((a,b,i)=>a+b*Math.cos(-Math.PI/2+2*Math.PI*i/tt.length)/sum,0):0,y:sum>1e-10?w.reduce((a,b,i)=>a+b*Math.sin(-Math.PI/2+2*Math.PI*i/tt.length)/sum,0):0}};
+ await sim.locator('#period').selectOption('annual');
+ await sim.waitForFunction(()=>!document.querySelector('#year').disabled&&document.querySelector('#status').textContent.includes('uppfyller täckningskravet'));
+ await sim.locator('#trajectoryStart').click();
+ for(const mode of ['absolute','relative']){
+  await sim.locator('#themeMode').selectOption(mode);
+  await sim.waitForFunction(x=>!document.querySelector('#trajectoryContent').hidden&&document.querySelector('#trajectoryStatus').textContent.includes(x),mode==='relative'?'relativ profil':'absolut profil',{timeout:180000});
+  assert.equal(Number(await sim.locator('#trajectoryPlot').getAttribute('data-count')),fixedIds.length);
+  if(!fixedIds.length)continue;
+  const selected=fixedIds.includes('2580')?'2580':fixedIds[0],expected=Object.fromEntries(fixedIds.map(id=>[id,fixed[id].raw.map((v,i)=>pos(mode==='relative'?v.map(x=>x-fixed[id].levels[i]):v))]));
+  await sim.locator('#region').selectOption(selected);
+  const pts=sim.locator('#trajectoryPlot .trajectory-point[data-region="'+selected+'"]');
+  assert.equal(await pts.count(),ty.length);
+  assert.equal(await sim.locator('#trajectoryPlot .trajectory-segment[data-region="'+selected+'"]').count(),ty.length-1);
+  const scale=Number(await sim.locator('#trajectoryPlot').getAttribute('data-scale')),rmax=Math.max(...Object.values(expected).flat().map(p=>Math.hypot(p.x,p.y)));
+  assert(Math.abs(scale-(rmax>1e-10?Math.max(1,.92/rmax):1))<1e-9);
+  const actual=await pts.evaluateAll(es=>es.map(e=>({year:e.dataset.year,x:Number(e.dataset.x),y:Number(e.dataset.y),cx:Number(e.getAttribute('cx')),cy:Number(e.getAttribute('cy'))})));
+  actual.forEach((p,i)=>{assert.equal(p.year,ty[i]);assert(Math.abs(p.x-expected[selected][i].x)<1e-8&&Math.abs(p.y-expected[selected][i].y)<1e-8);assert(Math.abs(p.cx-450-205*p.x*scale)<1e-8&&Math.abs(p.cy-302-205*p.y*scale)<1e-8)});
+  const changes=await sim.locator('#trajectoryChanges tr').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,raw:Number(e.dataset.raw),relative:Number(e.dataset.relative),contribution:e.dataset.contribution===''?null:Number(e.dataset.contribution)})));
+  assert.equal(changes.length,tt.length);
+  for(const z of changes){const i=tt.findIndex(t=>t.id===z.id),r=fixed[selected],raw=r.raw.at(-1)[i]-r.raw[0][i];assert(Math.abs(z.raw-raw)<1e-8);assert(Math.abs(z.relative-(raw-r.levels.at(-1)+r.levels[0]))<1e-8)}
+  const net=Math.hypot(actual.at(-1).x-actual[0].x,actual.at(-1).y-actual[0].y);
+  if(net>1e-10)assert(Math.abs(changes.reduce((a,z)=>a+z.contribution,0)-net)<1e-8);else assert(changes.every(z=>z.contribution===null));
+  const other=fixedIds.find(id=>id!==selected);
+  if(other){await sim.locator('#trajectoryCompare').selectOption(other);assert.equal(await sim.locator('#trajectoryPlot .trajectory-point[data-region="'+other+'"]').count(),ty.length);assert.equal(Number(await sim.locator('#trajectoryPlot').getAttribute('data-scale')),scale);await sim.locator('#trajectoryCompare').selectOption('');await sim.locator('#region').selectOption(other);assert.equal(Number(await sim.locator('#trajectoryPlot').getAttribute('data-scale')),scale);await sim.locator('#region').selectOption(selected)}
+  await sim.locator('#trajectoryZoom').selectOption('full');assert.equal(Number(await sim.locator('#trajectoryPlot').getAttribute('data-scale')),1);await sim.locator('#trajectoryZoom').selectOption('auto');
+  await sim.locator('#trajectoryBackground').uncheck();assert.equal(await sim.locator('#trajectoryPlot .trajectory-background').count(),0);await sim.locator('#trajectoryBackground').check();
+ }
+ await sim.locator('#themeMode').selectOption('absolute');
+ console.log('Temaförflyttningar: '+ty.join(',')+' · '+fixedIds.length+' kommuner · '+common.reduce((a,b)=>a+b.length,0)+' gemensamma frågor');
  await sim.screenshot({path:'audit/screenshots/similarity.html.png',fullPage:true});
  assert.deepEqual(simErrors,[]);await sim.close();
  report.push({page:'similarity.html',status:'pass',annual:annualEligible.length,pooled:pooledEligible.length,complete:completeEligible.length});
