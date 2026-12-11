@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -767,6 +767,45 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    assert.deepEqual(summary[id].values,values,'Direct SCB values '+y+' '+id);
    if(Object.keys(values).length)direct[y][id]=values;
   }
+ }
+
+ const mapped=core.THEME_GROUPS.flatMap(t=>t.questions);
+ assert.equal(core.THEME_GROUPS.length,9);assert.equal(new Set(mapped).size,mapped.length);assert.deepEqual(mapped.slice().sort(),Object.keys(catalog.questions).sort());
+ const tp=core.themePosition(Array(9).fill(60),'absolute');assert(Math.hypot(tp.x,tp.y)<1e-10);
+ const ta=core.themePosition([10,0,0,0,0,0,0,0,0],'relative');assert(Math.abs(ta.y+1)<1e-10);
+ const themeFixture={years:['2025'],coverage:100,features:mapped.map(id=>({id,year:'2025'})),eligible:[0,1,2,3].map(i=>({id:String(i),v:mapped.map(id=>40+5*i+2*core.THEME_GROUPS.findIndex(t=>t.questions.includes(id)))}))};
+ assert(Math.abs(core.buildThemeModel(themeFixture,'absolute').D[0][1]-5)<1e-10);assert(core.buildThemeModel(themeFixture,'relative').D[0][1]<1e-10);
+ async function verifyTheme(years,coverage,eligible){
+  const themes=core.THEME_GROUPS,values={};
+  for(const id of eligible){
+   const perYear=years.map(y=>themes.map(t=>{const available=t.questions.filter(q=>direct[y][q]);const v=available.map(q=>direct[y][q][id]).filter(Number.isFinite);return available.length&&v.length>=Math.ceil(available.length*coverage/100-1e-9)?v.reduce((a,b)=>a+b,0)/v.length:null}));
+   if(perYear.every(a=>a.every(Number.isFinite)))values[id]=perYear;
+  }
+  const ids=Object.keys(values).sort(),points=sim.locator('#themePlot .theme-point');
+  assert.equal(await sim.locator('#themeClassification li').count(),mapped.length);
+  assert.equal(await sim.locator('#themePlot [data-theme]').count(),9);
+  for(const mode of ['absolute','relative']){
+   await sim.locator('#themeMode').selectOption(mode);
+   assert.deepEqual((await points.evaluateAll(es=>es.map(e=>e.dataset.region))).sort(),ids);
+   if(ids.length){
+    const selected=ids.includes('2580')?'2580':ids[0];await sim.locator('#region').selectOption(selected);
+    const expected=Object.fromEntries(ids.map(id=>[id,themes.map((t,i)=>values[id].reduce((sum,v)=>sum+v[i]-(mode==='relative'?v.reduce((a,b)=>a+b,0)/9:0),0)/years.length)]));
+    const actual=await sim.locator('#themeProfile .theme-profile-row').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));
+    assert.equal(actual.length,9);actual.forEach((v,i)=>assert(Math.abs(v-expected[selected][i])<1e-8));
+    const pts=await points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,x:Number(e.dataset.x),y:Number(e.dataset.y),g:e.dataset.cluster})));
+    for(const p of pts){const w=expected[p.id].map(v=>Math.max(0,v)),sum=w.reduce((a,b)=>a+b,0);const x=sum>1e-10?w.reduce((a,v,i)=>a+v*Math.cos(-Math.PI/2+2*Math.PI*i/9)/sum,0):0,y=sum>1e-10?w.reduce((a,v,i)=>a+v*Math.sin(-Math.PI/2+2*Math.PI*i/9)/sum,0):0;assert(Math.abs(p.x-x)<1e-8&&Math.abs(p.y-y)<1e-8)}
+    if(ids.length>=3){
+     await sim.locator('#themeK').selectOption('2');
+     const members=await points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,g:e.dataset.cluster})));
+     assert.equal(new Set(members.map(x=>x.g)).size,2);
+     const cells=await sim.locator('#themeClusterHeat .cell').evaluateAll(es=>es.map(e=>({theme:e.dataset.theme,g:e.dataset.cluster,v:Number(e.dataset.value)})));
+     assert.equal(cells.length,18);
+     for(const c of cells){const i=themes.findIndex(t=>t.id===c.theme),rows=members.filter(r=>r.g===c.g);assert(Math.abs(c.v-rows.reduce((sum,r)=>sum+expected[r.id][i],0)/rows.length)<1e-8)}
+    }
+   }else assert.equal(await sim.locator('#themeProfile .theme-profile-row').count(),0);
+  }
+  await sim.locator('#themeMode').selectOption('absolute');
+  console.log('Temaanalys: '+years.join(',')+' '+coverage+' %: '+ids.length+' kommuner, nio teman');
  }
  async function verifySim(years,coverage){
   const eligible=municipalIds.filter(r=>years.every(y=>Object.values(direct[y]).filter(v=>Number.isFinite(v[r])).length>=Math.ceil(Object.keys(direct[y]).length*coverage/100-1e-9)));
@@ -800,6 +839,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    if(eligible.length>=3){assert.equal(await sim.locator('.cluster-card .dots i').count(),eligible.length);await sim.locator('#clusterCount').selectOption('2');assert.equal(await sim.locator('#clusterCards .cluster-card').count(),2);assert.equal(await sim.locator('#themeHeat .cell').count(),new Set(years.flatMap(y=>Object.keys(direct[y]).map(id=>catalog.questions[id].table))).size*2);await sim.locator('#clusterCards .cluster-card').last().click();assert.equal(await sim.locator('#clusterCards .cluster-card[aria-pressed=true]').count(),1)}
   }else assert.equal(await sim.locator('#nearest .distance-row').count(),0);
   const excluded=municipalIds.find(r=>!eligible.includes(r));if(excluded){await sim.locator('#region').selectOption(excluded);assert.match(await sim.locator('#selectionNote').textContent(),/utesluts/);assert.equal(await sim.locator('#nearest .distance-row').count(),0)}
+  await verifyTheme(years,coverage,eligible);
   return eligible;
  }
  await sim.goto('http://127.0.0.1:8000/similarity.html?year='+latest);
