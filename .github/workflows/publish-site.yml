@@ -30,7 +30,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    # Use a stable Playwright-compatible LTS image; ubuntu-latest moved to 26.04.
+    runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
       OFFLINE_DATA: '1'
