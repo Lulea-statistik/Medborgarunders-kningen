@@ -434,7 +434,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
        }
       }
       // A real question with a changed heatmap: ensure changing clip changes the graphical cells.
-      const candidate=Object.entries(character.questions).find(([id,p])=>p.asymmetry.some(x=>!x.strict&&JSON.stringify(x.transformed['0.1'].panels)!==JSON.stringify(x.transformed['1'].panels)));
+      const visibleHits=x=>x.panels.map(p=>p.valid===ny?p.hits+'/'+ny:'–');
+      const candidate=Object.entries(character.questions).find(([id,p])=>p.asymmetry.some(x=>!x.strict&&JSON.stringify(visibleHits(x.transformed['0.1']))!==JSON.stringify(visibleHits(x.transformed['1']))));
       if(candidate){
        const [id,p]=candidate;
        await page.locator('#theme').selectOption(catalog.questions[id].table);
@@ -448,7 +449,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
        await verifyCharacter(p,false,'1');
        const after=await page.locator('#characterPanels [data-scale="logit"]').allTextContents();
        assert.notDeepEqual(before,after,'Logit clipping must update graphical cells when audit values differ');
-       await page.locator('#theme').selectOption(current.theme);
+       await page.locator('#theme').selectOption(q.table);
        await page.locator('#question').selectOption(current.question);
       }
       await page.locator('#characterStrict').selectOption('ordinary');
