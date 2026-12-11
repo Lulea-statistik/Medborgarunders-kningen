@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -950,6 +950,70 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await sim.locator('#themeCorrScatterMode').selectOption('absolute');
  console.log('Temakorrelationer: '+ty.join(',')+' · '+fixedIds.length+' fasta kommuner · 45 temapar');
  for(const y of expectedCorr){const a=[],b=[];for(let i=0;i<tt.length;i++)for(let j=i+1;j<tt.length;j++){if(Number.isFinite(y.absolute[i][j]))a.push(y.absolute[i][j]);if(Number.isFinite(y.relative[i][j]))b.push(y.relative[i][j])}console.log('Temakorrelationer '+y.year+': '+JSON.stringify({n:fixedIds.length,absoluteMeanAbs:a.length?a.reduce((s,v)=>s+Math.abs(v),0)/a.length:null,relativeMeanAbs:b.length?b.reduce((s,v)=>s+Math.abs(v),0)/b.length:null,absoluteNegative:a.filter(v=>v<0).length,relativeNegative:b.filter(v=>v<0).length}))}
+
+ // Robustness: independently calculate a common panel and weighted distances for every variant.
+ assert.equal(core.adjustedRand([0,0,1,1],[9,9,8,8]),1);
+ assert(Math.abs(core.adjustedRand([0,0,1,1],[0,1,0,1])+.5)<1e-10);
+ assert.deepEqual(core.ROBUST_NINE.flatMap(t=>t.questions).sort(),mapped.slice().sort());
+ assert.equal(core.ROBUST_NINE.length,9);
+ const rmean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+ const independentPanel=(ys,coverage,eligible)=>{
+  const groups=[tt,core.ROBUST_NINE].map(gs=>gs.map(g=>g.questions.filter(id=>ys.every(y=>direct[y][id]))));
+  const rows=[];
+  for(const id of eligible.slice().sort()){
+   const matched=groups.map(gs=>gs.map(qs=>qs.filter(q=>ys.every(y=>Number.isFinite(direct[y][q][id])))));
+   if(matched.some((gs,c)=>gs.some((qs,i)=>!groups[c][i].length||qs.length<Math.ceil(groups[c][i].length*coverage/100-1e-9))))continue;
+   rows.push({id,raw:matched.map(gs=>ys.map(y=>gs.map(qs=>rmean(qs.map(q=>direct[y][q][id])))))});
+  }
+  return {rows,groups,years:ys};
+ };
+ const independentD=(p,mode,family,omit=-1)=>{
+  const c=family==='M4'?1:0,ix=p.groups[c].map((_,i)=>i).filter(i=>i!==omit),ny=p.years.length;
+  const vectors=p.rows.map(r=>r.raw[c].map(v=>{const a=ix.map(i=>v[i]);return a.map(x=>mode==='relative'?x-rmean(a):x)}));
+  const w=ix.map(i=>family==='M2'?p.groups[c][i].length:1);
+  const sd=p.years.map((_,y)=>ix.map((_,i)=>{if(family!=='M3')return 1;const a=vectors.map(v=>v[y][i]),m=rmean(a),s=Math.sqrt(rmean(a.map(x=>(x-m)**2)));return s>1e-10?s:Infinity}));
+  return vectors.map(a=>Float64Array.from(vectors.map(b=>Math.sqrt(a.reduce((sum,v,y)=>sum+v.reduce((s,x,i)=>s+w[i]*((x-b[y][i])/sd[y][i])**2,0),0)/(ny*w.reduce((s,v)=>s+v,0))))));
+ };
+ const labelsOf=(g,n)=>{const a=Array(n);g.forEach((xs,i)=>xs.forEach(x=>a[x]=i));return a};
+ const ariIndependent=(a,b)=>{let x=0,y=0,z=0;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i]===a[j],q=b[i]===b[j];x+=Number(p);y+=Number(q);z+=Number(p&&q)}const t=a.length*(a.length-1)/2,e=x*y/t,d=(x+y)/2-e;return Math.abs(d)<1e-12?1:(z-e)/d};
+ const specs=[['M1',-1],['M2',-1],['M3',-1],['M4',-1],...tt.map((_,i)=>['M5.'+(i+1),i])];
+ await sim.locator('#robustStart').click();
+ async function verifyRobust(ys,eligible){
+  const p=independentPanel(ys,90,eligible),n=p.rows.length;
+  if(n<3)return;
+  const selected=p.rows.some(r=>r.id==='2580')?'2580':p.rows[0].id,index=p.rows.findIndex(r=>r.id===selected),ids=p.rows.map(r=>r.id),topN=Math.min(10,n-1),k=2;
+  await sim.locator('#region').selectOption(selected);
+  await sim.waitForFunction(()=>!document.querySelector('#robustContent').hidden&&document.querySelector('#robustStatus').textContent.includes('fasta kommuner'),{},{timeout:180000});
+  await sim.locator('#robustK').selectOption(String(k));
+  for(const mode of ['absolute','relative']){
+   await sim.locator('#themeMode').selectOption(mode);
+   assert.match(await sim.locator('#robustStatus').textContent(),new RegExp(n+' fasta kommuner'));
+   const matrices=specs.map(([id,omit])=>independentD(p,mode,id.startsWith('M5')?'M5':id,omit));
+   const partitions=matrices.map(D=>core.hierarchy(D)[k]),labels=partitions.map(g=>labelsOf(g,n)),base=labels[0];
+   const near=matrices.map(D=>ids.map((id,j)=>({id,j,d:D[index][j]})).filter(x=>x.j!==index).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id)));
+   const top=near.map(a=>new Set(a.slice(0,topN).map(z=>z.j)));
+   const groups=labels.map(a=>new Set(a.map((v,j)=>v===a[index]&&j!==index?j:-1).filter(j=>j>=0)));
+   const expected=specs.map(([id],i)=>{const intersection=[...groups[0]].filter(j=>groups[i].has(j)).length,union=new Set([...groups[0],...groups[i]]).size;return {id,ari:ariIndependent(base,labels[i]),sil:core.silhouette(matrices[i],partitions[i]),baseSil:core.silhouette(matrices[0],partitions[i]),overlap:[...top[0]].filter(j=>top[i].has(j)).length/topN,jaccard:union?intersection/union:1}});
+   const rows=await sim.locator('#robustModels tr, #robustLeaveOne tr').evaluateAll(es=>es.map(e=>({id:e.dataset.model,...Object.fromEntries([...e.querySelectorAll('[data-metric]')].map(c=>[c.dataset.metric,Number(c.dataset.value)]))})));
+   assert.equal(rows.length,15);
+   for(const z of rows){const e=z.id==='M5'?Object.fromEntries(['ari','sil','baseSil','overlap','jaccard'].map(key=>[key,rmean(expected.slice(4).map(x=>x[key]))])):expected.find(x=>x.id===z.id);for(const key of ['ari','sil','baseSil','overlap','jaccard'])assert(Math.abs(z[key]-e[key])<1e-8,z.id+' '+key)}
+   const weights=[0,1,1,1,...tt.map(()=>.1)],score=(sets,j)=>sets.reduce((s,v,i)=>s+weights[i]*Number(v.has(j)),0)/weights.reduce((s,v)=>s+v,0);
+   const consensus=ids.map((id,j)=>({id,j})).filter(z=>z.j!==index).map(z=>({...z,top:score(top,z.j),group:score(groups,z.j),rank:near[0].findIndex(x=>x.j===z.j)+1})).sort((a,b)=>b.top-a.top||b.group-a.group||a.rank-b.rank||a.id.localeCompare(b.id));
+   const actual=await sim.locator('#robustConsensus tr[data-region]').evaluateAll(es=>es.map(e=>({id:e.dataset.region,top:Number(e.dataset.top),group:Number(e.dataset.group),rank:Number(e.dataset.rank)})));
+   assert.equal(actual.length,topN);for(const z of actual){const e=consensus.find(x=>x.id===z.id);assert(Math.abs(z.top-e.top)<1e-8&&Math.abs(z.group-e.group)<1e-8&&z.rank===e.rank)}
+   for(const mid of ['M1','M2','M3','M4']){
+    await sim.locator('#robustModels tr[data-model="'+mid+'"] button').click();
+    const a=await sim.locator('#robustNearest tr[data-region]').evaluateAll(es=>es.map(e=>({id:e.dataset.region,d:Number(e.dataset.distance)}))),e=near[specs.findIndex(s=>s[0]===mid)].slice(0,topN);
+    assert.deepEqual(a.map(x=>x.id),e.map(x=>x.id));a.forEach((x,i)=>assert(Math.abs(x.d-e[i].d)<1e-8));
+   }
+   console.log('Temarobusthet '+ys.join(',')+' '+mode+': '+JSON.stringify({n,k,region:selected,models:expected,consensus:consensus.slice(0,10).map(({j,...z})=>z)}));
+  }
+ }
+ await verifyRobust([latest],annualEligible);
+ await sim.locator('#period').selectOption('pooled');
+ await sim.waitForFunction(period=>!document.querySelector('#robustContent').hidden&&document.querySelector('#robustStatus').textContent.includes(period),ty.join(', '),{timeout:180000});
+ await verifyRobust(ty,pooledEligible);
+ await sim.locator('#themeMode').selectOption('absolute');
  await sim.screenshot({path:'audit/screenshots/similarity.html.png',fullPage:true});
  assert.deepEqual(simErrors,[]);await sim.close();
  report.push({page:'similarity.html',status:'pass',annual:annualEligible.length,pooled:pooledEligible.length,complete:completeEligible.length});
