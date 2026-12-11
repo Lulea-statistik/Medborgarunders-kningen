@@ -13,7 +13,9 @@ function prepareSimilarity(cat,yearData,years,coverage){
  const regions=Object.keys(cat.regions).filter(isMunicipal).sort(),features=[],byYear=[];
  for(const y of years){
   const summary=yearData[y];if(!summary||typeof summary!=='object')throw Error('Årsunderlag saknas: '+y);
-  const keys=Object.keys(cat.questions).filter(id=>cat.questions[id].files[y]&&summary[id]&&regions.some(r=>finite(summary[id].values?.[r]))).sort();
+  const published=Object.keys(cat.questions).filter(id=>cat.questions[id].files[y]);
+  if(published.some(id=>!summary[id]||typeof summary[id].values!=='object'||summary[id].values===null))throw Error('Ofullständig frågesammanställning '+y);
+  const keys=published.filter(id=>regions.some(r=>finite(summary[id].values[r]))).sort();
   if(!keys.length)throw Error('Inga publicerade kommunvärden '+y);
   const start=features.length;for(const id of keys)features.push({id,year:y,theme:cat.questions[id].table,label:cat.questions[id].label,values:summary[id].values});
   byYear.push({year:y,start,end:features.length,count:keys.length,catalogCount:Object.keys(cat.questions).filter(id=>cat.questions[id].files[y]).length});
