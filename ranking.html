@@ -414,7 +414,7 @@ function paintCharacter(){
   const defs=[['median','Kommunmedian','%',null],['spread','Spridning','pe','log-odds'],['concentration','Koncentration','kvot','kvot'],['asymmetry','Asymmetri','kvot','kvot']];
   for(const [key,label,rawUnit,logUnit] of defs){
    const card=el('div','char-spark-card');card.dataset.metric=key;card.append(el('h5','',label));
-   const explanation={spread:'Stor spridning visar att invånarnas bedömningar skiljer sig mycket mellan kommuner, medan liten spridning visar mer likartade bedömningar.',concentration:'Hög koncentration visar att många kommuners resultat ligger tätt kring mitten i förhållande till ytterområdena, där skillnaderna mellan kommunerna är större.',asymmetry:'Asymmetri visar var skillnaderna mellan kommunerna är störst: över 1 bland låga resultat, under 1 bland höga resultat och 1 vid lika breda ytterintervall.'}[key];
+   const explanation={spread:'Stor spridning visar att invånarnas bedömningar skiljer sig mycket mellan kommuner, medan liten spridning visar mer likartade bedömningar.',concentration:'Hög koncentration visar att kommunresultaten kring medianen ligger nära varandra jämfört med resultaten i fördelningens ytterområden.',asymmetry:'Asymmetri visar var skillnaderna mellan kommunerna är störst: över 1 bland låga resultat, under 1 bland höga resultat och 1 vid lika breda ytterintervall.'}[key];
    if(explanation)card.append(el('p','char-metric-explanation',explanation));
    const raw=series.map(z=>key==='median'?z.median:z.raw[key]),log=logUnit?series.map(z=>z.logit[clip][key]):[];
    const val=(title,arr,unit)=>{const a=el('div','char-spark-value',title+' '),b=el('strong','',fmt2(arr[index]));a.append(b,document.createTextNode(' '+unit));card.append(a)};
