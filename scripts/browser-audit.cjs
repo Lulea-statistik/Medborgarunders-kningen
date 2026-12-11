@@ -462,7 +462,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
 
 
    }
-   const expectedNav=[...pages,'report.html'].sort();
+   const expectedNav=[...pages,'report.html','similarity.html'].sort();
    const actualNav=await page.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort());
    assert.deepEqual(actualNav,expectedNav,'Main navigation must contain every analysis page and the annual report exactly once');
    const year=page.locator('#year');
@@ -736,6 +736,70 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await page.close();
  }
 
+
+ {
+ // Municipal similarity is a distinct page with period and clustering controls.
+ const sim=await browser.newPage({viewport:{width:1440,height:1000}}),simErrors=[];
+ sim.on('pageerror',e=>simErrors.push(e.message));
+ sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
+ const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette}')();
+ const fixture={regions:{'2580':'A','2582':'B','2480':'C','2481':'D','00':'Riket','25':'Län'},questions:{q1:{files:{'2024':'a','2025':'b'},table:'t',label:'Q1'},q2:{files:{'2024':'c','2025':'d'},table:'t',label:'Q2'}}};
+ const fdata={'2024':{q1:{values:{'2580':10,'2582':13,'2480':80,'2481':81,'00':50}},q2:{values:{'2580':20,'2582':24,'2480':90,'2481':91}}},'2025':{q1:{values:{'2580':12,'2582':15,'2480':79,'2481':80}},q2:{values:{'2580':22,'2582':26,'2480':89,'2481':90}}}};
+ const fd=core.prepareSimilarity(fixture,fdata,['2024','2025'],100),fm=core.analyzeSimilarity(fd);
+ assert.equal(fd.eligible.length,4);assert.equal(fm.best,'2');assert.deepEqual(fm.cuts[2].map(g=>g.map(i=>fd.eligible[i].id)),[['2480','2481'],['2580','2582']]);
+ assert(Math.abs(core.pairDistance(fd.eligible[2],fd.eligible[3],fd.byYear).distance-Math.sqrt(12.5))<1e-10);
+ assert(Math.abs(core.pairDistance({v:[0,0,0]},{v:[10,0,0]},[{start:0,end:1},{start:1,end:3}]).distance-Math.sqrt(50))<1e-10);
+ delete fdata['2025'].q2.values['2582'];assert(!core.prepareSimilarity(fixture,fdata,['2024','2025'],90).eligible.some(r=>r.id==='2582'));
+ assert.throws(()=>core.prepareSimilarity(fixture,{'2024':{},'2025':fdata['2025']},['2024','2025'],90),/Ofullständig/);
+ const latest=catalog.years.at(-1),municipalIds=Object.keys(catalog.regions).filter(r=>/^(01|03|04|05|06|07|08|09|10|12|13|14|17|18|19|20|21|22|23|24|25)[0-9]{2}$/.test(r)&&!r.endsWith('00')).sort();
+ const direct=Object.fromEntries(catalog.years.map(y=>[y,{}]));
+ for(const y of catalog.years){
+  const summary=JSON.parse(fs.readFileSync('site-data/summary/'+y+'.json','utf8'));
+  for(const [id,q] of Object.entries(catalog.questions)){
+   if(!q.files[y])continue;
+   const cube=JSON.parse(fs.readFileSync('site-data/'+q.files[y],'utf8')),i=cube.backgrounds.indexOf('000'),values={};
+   for(const r of municipalIds){const v=cube.regions[r]?.result?.[i];if(Number.isFinite(v))values[r]=v}
+   assert.deepEqual(summary[id].values,values,'Direct SCB values '+y+' '+id);
+   if(Object.keys(values).length)direct[y][id]=values;
+  }
+ }
+ async function verifySim(years,coverage){
+  const eligible=municipalIds.filter(r=>years.every(y=>Object.values(direct[y]).filter(v=>Number.isFinite(v[r])).length>=Math.ceil(Object.keys(direct[y]).length*coverage/100-1e-9)));
+  const total=years.reduce((a,y)=>a+Object.keys(direct[y]).length,0);
+  await sim.waitForFunction(x=>document.querySelector('#status').textContent===x,years.join(', ')+' · '+eligible.length+' av '+municipalIds.length+' kommuner uppfyller täckningskravet · '+total+' fråge-årsvärden',{timeout:180000});
+  if(eligible.length>1){
+   const selected=eligible.includes('2580')?'2580':eligible[0];await sim.locator('#region').selectOption(selected);
+   const expected=eligible.filter(r=>r!==selected).map(r=>{
+    let common=0;
+    const squares=years.map(y=>{const pairs=Object.values(direct[y]).filter(v=>Number.isFinite(v[r])&&Number.isFinite(v[selected]));common+=pairs.length;return pairs.reduce((s,v)=>s+(v[r]-v[selected])**2,0)/pairs.length});
+    return {r,d:Math.sqrt(squares.reduce((a,b)=>a+b,0)/years.length),common};
+   }).sort((a,b)=>a.d-b.d||a.r.localeCompare(b.r)).slice(0,10);
+   const actual=await sim.locator('#nearest .distance-row').evaluateAll(es=>es.map(e=>({r:e.dataset.region,d:Number(e.dataset.distance),detail:e.querySelector('.pill').textContent})));
+   assert.deepEqual(actual.map(x=>x.r),expected.map(x=>x.r));
+   actual.forEach((x,i)=>{assert(Math.abs(x.d-expected[i].d)<1e-8);assert(x.detail.startsWith(expected[i].common+'/'+total))});
+   if(eligible.length>=3){assert.equal(await sim.locator('.cluster-card .dots i').count(),eligible.length);await sim.locator('#clusterCount').selectOption('2');assert.equal(await sim.locator('#clusterCards .cluster-card').count(),2);assert.equal(await sim.locator('#themeHeat .cell').count(),new Set(years.flatMap(y=>Object.keys(direct[y]).map(id=>catalog.questions[id].table))).size*2);await sim.locator('#clusterCards .cluster-card').last().click();assert.equal(await sim.locator('#clusterCards .cluster-card[aria-pressed=true]').count(),1)}
+  }else assert.equal(await sim.locator('#nearest .distance-row').count(),0);
+  const excluded=municipalIds.find(r=>!eligible.includes(r));if(excluded){await sim.locator('#region').selectOption(excluded);assert.match(await sim.locator('#selectionNote').textContent(),/utesluts/);assert.equal(await sim.locator('#nearest .distance-row').count(),0)}
+  return eligible;
+ }
+ await sim.goto('http://127.0.0.1:8000/similarity.html?year='+latest);
+ assert.deepEqual(await sim.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
+ assert.equal(await sim.locator('header nav a[aria-current="page"]').getAttribute('href'),'similarity.html');
+ const annualEligible=await verifySim([latest],90);
+ await sim.locator('#period').selectOption('pooled');assert(await sim.locator('#year').isDisabled());
+ const pooledEligible=await verifySim(catalog.years,90);
+ assert(pooledEligible.every(r=>annualEligible.includes(r)));
+ await sim.locator('#coverage').selectOption('100');
+ const completeEligible=await verifySim(catalog.years,100);
+ assert(completeEligible.every(r=>pooledEligible.includes(r)));
+ await sim.locator('#coverage').selectOption('90');await verifySim(catalog.years,90);
+ if(pooledEligible.length)await sim.locator('#region').selectOption(pooledEligible.includes('2580')?'2580':pooledEligible[0]);
+ await sim.screenshot({path:'audit/screenshots/similarity.html.png',fullPage:true});
+ assert.deepEqual(simErrors,[]);await sim.close();
+ report.push({page:'similarity.html',status:'pass',annual:annualEligible.length,pooled:pooledEligible.length,complete:completeEligible.length});
+ console.log('Kommunlikhet: '+latest+' '+annualEligible.length+' kommuner; alla år 90 % '+pooledEligible.length+'; alla år 100 % '+completeEligible.length);
+ }
  const annual=await browser.newPage({viewport:{width:1440,height:1000}});
  const annualErrors=[];
  annual.on('pageerror',e=>annualErrors.push(e.message));
@@ -743,7 +807,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await annual.goto('http://127.0.0.1:8000/report.html?from=2021&year=2099');
  await annual.waitForFunction(()=>document.querySelectorAll('#cards .tile').length===7&&document.querySelectorAll('#peers .peer-row').length>1,{},{timeout:180000});
  assert.equal(await annual.locator('#region').inputValue(),'2580');
- assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html'].sort());
+ assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
  assert.equal(await annual.locator('header nav a[aria-current="page"]').getAttribute('href'),'report.html');
  const calendarYear=Number(new Intl.DateTimeFormat('sv-SE',{year:'numeric',timeZone:'Europe/Stockholm'}).format(new Date()));
  const reportYears=catalog.years.map(String).filter(y=>Number(y)<calendarYear).sort((a,b)=>Number(a)-Number(b));
