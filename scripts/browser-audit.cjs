@@ -743,7 +743,11 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS}')();
+ const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
+ assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
+ const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
+ assert.equal(core.classicalMDS([[0,0],[0,0]]).stress,null);assert.equal(core.classicalMDS([]).points.length,0);
  const fixture={regions:{'2580':'A','2582':'B','2480':'C','2481':'D','00':'Riket','25':'Län'},questions:{q1:{files:{'2024':'a','2025':'b'},table:'t',label:'Q1'},q2:{files:{'2024':'c','2025':'d'},table:'t',label:'Q2'}}};
  const fdata={'2024':{q1:{values:{'2580':10,'2582':13,'2480':80,'2481':81,'00':50}},q2:{values:{'2580':20,'2582':24,'2480':90,'2481':91}}},'2025':{q1:{values:{'2580':12,'2582':15,'2480':79,'2481':80}},q2:{values:{'2580':22,'2582':26,'2480':89,'2481':90}}}};
  const fd=core.prepareSimilarity(fixture,fdata,['2024','2025'],100),fm=core.analyzeSimilarity(fd);
@@ -768,8 +772,23 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   const eligible=municipalIds.filter(r=>years.every(y=>Object.values(direct[y]).filter(v=>Number.isFinite(v[r])).length>=Math.ceil(Object.keys(direct[y]).length*coverage/100-1e-9)));
   const total=years.reduce((a,y)=>a+Object.keys(direct[y]).length,0);
   await sim.waitForFunction(x=>document.querySelector('#status').textContent===x,years.join(', ')+' · '+eligible.length+' av '+municipalIds.length+' kommuner uppfyller täckningskravet · '+total+' fråge-årsvärden',{timeout:180000});
+  const points=sim.locator('#ordinationPlot .ord-point');
+  assert.equal(await points.count(),eligible.length);
+  assert.deepEqual((await points.evaluateAll(es=>es.map(e=>e.dataset.region))).sort(),eligible.slice().sort());
+  const coords=await points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,x:Number(e.dataset.x),y:Number(e.dataset.y),g:e.dataset.cluster})));
+  assert(coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
   if(eligible.length>1){
    const selected=eligible.includes('2580')?'2580':eligible[0];await sim.locator('#region').selectOption(selected);
+   const p=sim.locator('#ordinationPlot [data-region="'+selected+'"]');assert.equal(await p.getAttribute('stroke'),selected==='2580'?'#b34038':'#172b3a');
+   const expectedD=(r,t)=>Math.sqrt(years.map(y=>{const values=Object.values(direct[y]).filter(v=>Number.isFinite(v[r])&&Number.isFinite(v[t]));return values.reduce((sum,v)=>sum+(v[r]-v[t])**2,0)/values.length}).reduce((a,b)=>a+b,0)/years.length);
+   let numerator=0,denominator=0;for(let i=0;i<coords.length;i++)for(let j=i+1;j<coords.length;j++){const a=coords[i],b=coords[j],d=expectedD(a.id,b.id);numerator+=(d-Math.hypot(a.x-b.x,a.y-b.y))**2;denominator+=d*d}
+   if(denominator>0){const shown=await sim.locator('#ordinationQuality strong').first().textContent();assert(Math.abs(parseFloat(shown.replace(',','.'))-100*Math.sqrt(numerator/denominator))<.051)}
+   const before=await points.evaluateAll(es=>es.map(e=>[e.dataset.region,e.dataset.x,e.dataset.y]).sort());
+   await sim.locator('#ordinationLabels').check();assert.equal(await sim.locator('#ordinationPlot [data-label-region]').count(),eligible.length);await sim.locator('#ordinationLabels').uncheck();
+   const target=eligible.find(r=>r!==selected);await sim.locator('#ordinationPlot [data-region="'+target+'"]').focus();assert.match(await sim.locator('#ordinationDetail').textContent(),/RMS till/);
+   await sim.locator('#ordinationPlot [data-region="'+target+'"]').press('Enter');assert.equal(await sim.locator('#region').inputValue(),target);await sim.locator('#region').selectOption(selected);
+   if(eligible.length>=3){await sim.locator('#clusterCount').selectOption('2');assert.deepEqual(await points.evaluateAll(es=>es.map(e=>[e.dataset.region,e.dataset.x,e.dataset.y]).sort()),before);assert.equal(new Set(await points.evaluateAll(es=>es.map(e=>e.dataset.cluster))).size,2);await sim.locator('#ordinationFocus').check();const active=await sim.locator('#ordinationLegend button[aria-pressed=true]').getAttribute('data-cluster');assert(await points.evaluateAll((es,x)=>es.every(e=>Number(e.getAttribute('opacity'))===(e.dataset.cluster!==x.active&&e.dataset.region!==x.selected&&e.dataset.region!=='2580'?.19:.88)),{active,selected}));await sim.locator('#ordinationFocus').uncheck()}
+
    const expected=eligible.filter(r=>r!==selected).map(r=>{
     let common=0;
     const squares=years.map(y=>{const pairs=Object.values(direct[y]).filter(v=>Number.isFinite(v[r])&&Number.isFinite(v[selected]));common+=pairs.length;return pairs.reduce((s,v)=>s+(v[r]-v[selected])**2,0)/pairs.length});
