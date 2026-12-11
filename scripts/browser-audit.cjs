@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -775,7 +775,25 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const ta=core.themePosition([10,...Array(9).fill(0)],'relative');assert(Math.abs(ta.y+1)<1e-10);
  const themeFixture={years:['2025'],coverage:100,features:mapped.map(id=>({id,year:'2025'})),eligible:[0,1,2,3].map(i=>({id:String(i),v:mapped.map(id=>40+5*i+2*core.THEME_GROUPS.findIndex(t=>t.questions.includes(id)))}))};
  assert(Math.abs(core.buildThemeModel(themeFixture,'absolute').D[0][1]-5)<1e-10);assert(core.buildThemeModel(themeFixture,'relative').D[0][1]<1e-10);
+ const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');
+ const independentForces=(raw,method,reference='annual')=>{
+  if(!raw.length)return {dev:[],positions:[],den:100*core.THEME_GROUPS.length};
+  const mean=v=>v.reduce((s,x)=>s+x,0)/v.length,m=raw[0][0].length,ny=raw[0].length;
+  const refs=Array.from({length:ny},(_,y)=>Array.from({length:m},(_,j)=>{
+   const v=raw.map(r=>r[reference==='fixed'?0:y][j]).sort((a,b)=>a-b),mu=mean(v);
+   return {center:method==='median'?(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2:mu,sd:Math.sqrt(mean(v.map(x=>(x-mu)**2)))};
+  }));
+  const dev=raw.map(r=>r.map((v,y)=>v.map((x,j)=>method==='z'?(refs[y][j].sd>1e-10?(x-refs[y][j].center)/refs[y][j].sd:0):x-refs[y][j].center)));
+  const den=method==='z'?Math.max(m,...dev.flat().map(v=>v.reduce((s,x)=>s+Math.abs(x),0))):100*m;
+  const point=v=>({x:v.reduce((s,x,i)=>s+x*Math.sin(2*Math.PI*i/m),0)/den,y:-v.reduce((s,x,i)=>s+x*Math.cos(2*Math.PI*i/m),0)/den});
+  return {dev,positions:dev.map(r=>r.map(point)),den};
+ };
+ const zero=Array(10).fill(50),positive=zero.map((x,i)=>x+(i===0?10:0)),negative=zero.map((x,i)=>x-(i===0?10:0));
+ const forceFixture=core.signedAttraction([[zero],[positive],[negative]],'median');
+ assert(Math.abs(forceFixture.positions[1][0].y+.01)<1e-12);assert(Math.abs(forceFixture.positions[2][0].y-.01)<1e-12);
+ assert.equal(core.signedAttraction([[zero],[positive],[negative]],'z').zeroSD,9);
  async function verifyTheme(years,coverage,eligible){
+  await sim.locator('#themeAttraction').selectOption('legacy');
   const themes=core.THEME_GROUPS,values={};
   for(const id of eligible){
    const perYear=years.map(y=>themes.map(t=>{const available=t.questions.filter(q=>direct[y][q]);const v=available.map(q=>direct[y][q][id]).filter(Number.isFinite);return available.length&&v.length>=Math.ceil(available.length*coverage/100-1e-9)?v.reduce((a,b)=>a+b,0)/v.length:null}));
@@ -814,7 +832,26 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    }else assert.equal(await sim.locator('#themeProfile .theme-profile-row').count(),0);
   }
   await sim.locator('#themeMode').selectOption('absolute');
-  console.log('Temaanalys: '+years.join(',')+' '+coverage+' %: '+ids.length+' kommuner, tio teman');
+  if(ids.length){
+   const selected=ids.includes('2580')?'2580':ids[0];await sim.locator('#region').selectOption(selected);
+   const getPoints=()=>points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,x:Number(e.dataset.x),y:Number(e.dataset.y),g:e.dataset.cluster})).sort((a,b)=>a.id.localeCompare(b.id)));
+   const baseline=await getPoints();
+   for(const method of ['median','mean','z']){
+    const e=independentForces(ids.map(id=>values[id]),method);
+    await sim.locator('#themeAttraction').selectOption(method);
+    assert(Math.abs(Number(await sim.locator('#themePlot').getAttribute('data-denominator'))-e.den)<1e-8);
+    const actual=await getPoints();
+    for(let i=0;i<actual.length;i++){const p=actual[i],v=e.positions[i],x=v.reduce((s,q)=>s+q.x,0)/years.length,y=v.reduce((s,q)=>s+q.y,0)/years.length;assert.equal(p.id,ids[i]);assert.equal(p.g,baseline[i].g);assert(Math.abs(p.x-x)<1e-8&&Math.abs(p.y-y)<1e-8)}
+    const selectedIndex=ids.indexOf(selected);
+    const arrows=await sim.locator('#themePlot line[data-force-theme]').evaluateAll(es=>es.map(e=>({id:e.dataset.forceTheme,w:Number(e.dataset.weight),d:Number(e.dataset.deviation)})));
+    assert.equal(arrows.length,themes.length);
+    for(const a of arrows){const i=themes.findIndex(t=>t.id===a.id),d=e.dev[selectedIndex].reduce((s,v)=>s+v[i],0)/years.length;assert(Math.abs(a.d-d)<1e-8&&Math.abs(a.w-d/e.den)<1e-8)}
+    await sim.locator('#themeVectors').uncheck();assert.equal(await sim.locator('#themePlot line[data-force-theme]').count(),0);await sim.locator('#themeVectors').check();
+    const before=await getPoints();await sim.locator('#themeZoom').selectOption('full');assert.equal(Number(await sim.locator('#themePlot').getAttribute('data-scale')),1);assert.deepEqual(await getPoints(),before);await sim.locator('#themeZoom').selectOption('auto');
+   }
+  }
+  await sim.locator('#themeAttraction').selectOption('legacy');
+  console.log('Temaanalys: '+years.join(',')+' '+coverage+' %: '+ids.length+' kommuner, tio teman; signerade krafter verifierade');
  }
  async function verifySim(years,coverage){
   const eligible=municipalIds.filter(r=>years.every(y=>Object.values(direct[y]).filter(v=>Number.isFinite(v[r])).length>=Math.ceil(Object.keys(direct[y]).length*coverage/100-1e-9)));
@@ -905,7 +942,29 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   await sim.locator('#trajectoryBackground').uncheck();assert.equal(await sim.locator('#trajectoryPlot .trajectory-background').count(),0);await sim.locator('#trajectoryBackground').check();
  }
  await sim.locator('#themeMode').selectOption('absolute');
- console.log('Temaförflyttningar: '+ty.join(',')+' · '+fixedIds.length+' kommuner · '+common.reduce((a,b)=>a+b.length,0)+' gemensamma frågor');
+ if(fixedIds.length){
+  const selected=fixedIds.includes('2580')?'2580':fixedIds[0],si=fixedIds.indexOf(selected);
+  await sim.locator('#region').selectOption(selected);
+  for(const method of ['median','mean','z']){
+   await sim.locator('#themeAttraction').selectOption(method);
+   for(const reference of ['annual','fixed']){
+    await sim.locator('#trajectoryReference').selectOption(reference);
+    await sim.waitForFunction(({method,reference})=>!document.querySelector('#trajectoryContent').hidden&&document.querySelector('#trajectoryPlot').dataset.attraction===method&&document.querySelector('#trajectoryPlot').dataset.reference===reference,{method,reference},{timeout:180000});
+    const expected=independentForces(fixedIds.map(id=>fixed[id].raw),method,reference);
+    const actual=await sim.locator('#trajectoryPlot .trajectory-point[data-region="'+selected+'"]').evaluateAll(es=>es.map(e=>({year:e.dataset.year,x:Number(e.dataset.x),y:Number(e.dataset.y)})));
+    assert.equal(actual.length,ty.length);
+    assert(Math.abs(Number(await sim.locator('#trajectoryPlot').getAttribute('data-denominator'))-expected.den)<1e-8);
+    actual.forEach((v,i)=>{assert.equal(v.year,ty[i]);assert(Math.abs(v.x-expected.positions[si][i].x)<1e-8&&Math.abs(v.y-expected.positions[si][i].y)<1e-8)});
+    const net=Math.hypot(actual.at(-1).x-actual[0].x,actual.at(-1).y-actual[0].y);
+    const contributions=await sim.locator('#trajectoryChanges tr').evaluateAll(es=>es.map(e=>e.dataset.contribution===''?null:Number(e.dataset.contribution)));
+    assert.equal(contributions.length,tt.length);
+    if(net>1e-10)assert(Math.abs(contributions.reduce((s,v)=>s+v,0)-net)<1e-8);else assert(contributions.every(v=>v===null));
+   }
+  }
+ }
+ await sim.locator('#trajectoryReference').selectOption('annual');
+ await sim.locator('#themeAttraction').selectOption('median');
+ console.log('Temaförflyttningar: '+ty.join(',')+' · '+fixedIds.length+' kommuner · '+common.reduce((a,b)=>a+b.length,0)+' gemensamma frågor; signerade årsbanor verifierade');
 
  // Correlation verification against independently calculated fixed question profiles.
  const xa=Array.from({length:20},(_,i)=>i);
