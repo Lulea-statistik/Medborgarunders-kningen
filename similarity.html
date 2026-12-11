@@ -571,6 +571,61 @@ function drawRobust(){
  }catch(e){status.textContent='Robusthetsanalysen kunde inte genomföras: '+e.message;content.hidden=true}
 }
 
+
+let synthesisActive=false,synthesisToken=0,synthesisCache=new Map(),synthesisResult=null,synthesisPeer=null,synthesisPeerRegion=null;
+async function updateSynthesis(){
+ if(!synthesisActive||!cat)return;
+ const token=++synthesisToken,coverage=Number($('coverage').value),key=String(coverage),status=$('synthesisStatus');
+ $('synthesisContent').hidden=true;synthesisResult=null;status.textContent='Beräknar årsvisa och fleråriga kommunlikheter…';
+ try{
+  let result=synthesisCache.get(key);
+  if(!result){const years=cat.years.slice().sort(),values=await Promise.all(years.map(y=>load('summary/'+y+'.json')));
+   if(token!==synthesisToken)return;
+   const data=prepareSimilarity(cat,Object.fromEntries(years.map((y,i)=>[y,values[i]])),years,coverage),panel=robustPanel(data);
+   result={panel,scenarios:panel.rows.length>=11?synthesisModels(panel):[],diagnostics:new Map()};synthesisCache.set(key,result);
+  }
+  if(token!==synthesisToken)return;
+  synthesisResult=result;drawSynthesis();
+ }catch(e){if(token===synthesisToken)status.textContent='Sammanställningen kunde inte genomföras: '+e.message}
+}
+function drawSynthesis(){
+ if(!synthesisResult)return;
+ const {panel,scenarios,diagnostics}=synthesisResult,region=$('region').value,n=panel.rows.length,status=$('synthesisStatus'),content=$('synthesisContent');
+ status.textContent=panel.years.join(', ')+' · '+n+' fasta kommuner · '+panel.common+' gemensamt tillgängliga frågor · '+panel.coverage+' % täckning';
+ if(n<11){status.textContent+=' · Minst elva kommuner krävs.';content.hidden=true;return}
+ const out=synthesisRanking(panel,scenarios,region);
+ if(out.index<0){status.textContent+=' · Vald kommun uppfyller inte det gemensamma täckningskravet.';content.hidden=true;return}
+ content.hidden=false;
+ const summary=$('synthesisSummary'),rank=$('synthesisRanking'),yearHost=$('synthesisYears'),themes=$('synthesisThemes'),diag=$('synthesisDiagnostics');
+ for(const e of [summary,rank,yearHost,themes,diag])e.replaceChildren();
+ const pct=v=>Number.isFinite(v)?fmt(100*v,1)+' %':'–',metric=v=>Number.isFinite(v)?fmt(v,2):'–';
+ const stat=(host,label,value,info)=>{const a=el('div','card');a.append(el('div','muted',label),el('strong','',value),el('div','muted',info));host.append(a)};
+ const sorted=out.rows.slice(),sort=$('synthesisSort').value;
+ const value=z=>sort==='min'?z.min:sort==='pooled'?average([z.pooledAbsolute,z.pooledRelative]):z.score;
+ sorted.sort((a,b)=>value(b)-value(a)||b.score-a.score||b.min-a.min||a.rankAbsolute-b.rankAbsolute||a.id.localeCompare(b.id));
+ const visible=sorted.slice(0,10);
+ if(synthesisPeerRegion!==region){synthesisPeerRegion=region;synthesisPeer=null}
+ if(!visible.some(z=>z.id===synthesisPeer))synthesisPeer=visible[0]?.id;
+ const peer=visible.find(z=>z.id===synthesisPeer);
+ stat(summary,'Stabilaste årsvisa jämförelse',name(out.rows[0].id),pct(out.rows[0].score)+' familjeviktad topp 10-förekomst');
+ stat(summary,'Robust i alla fyra delmått',String(out.rows.filter(z=>z.min>=.75-1e-10).length),'Minst 75 % i båda årsgenomsnitten och flerårsprofilerna');
+ stat(summary,'Kommunpanel',String(n),panel.years.length+' år med samma frågor inom varje kommun');
+ $('synthesisRankTitle').textContent='Jämförelsekommuner – '+name(region);
+ for(const z of visible){const tr=el('tr'),td=el('td'),b=el('button','',name(z.id));b.type='button';b.setAttribute('aria-pressed',String(z.id===synthesisPeer));b.onclick=()=>{synthesisPeer=z.id;drawSynthesis()};td.append(b);tr.append(td);tr.dataset.region=z.id;
+  for(const key of ['score','annualAbsolute','annualRelative','pooledAbsolute','pooledRelative','stableYears']){const c=el('td','num',key==='stableYears'?z[key]+'/'+panel.years.length:pct(z[key]));c.dataset.metric=key;c.dataset.value=String(z[key]);tr.append(c)}rank.append(tr)}
+ if(peer){
+  $('synthesisPairTitle').textContent=name(region)+' och '+name(peer.id)+' – årsvisa resultat';
+  for(const z of peer.annual){const c=el('div','syn-year');c.dataset.year=z.year;c.dataset.absolute=String(z.absolute);c.dataset.relative=String(z.relative);c.append(el('strong','',z.year),el('div','muted','Absolut '+pct(z.absolute)),el('div','muted','Relativt '+pct(z.relative)));yearHost.append(c)}
+  const mode=$('synthesisMode').value,pair=synthesisThemes(panel,out.index,peer.j,mode);
+  $('synthesisPairNote').textContent='M1-avstånd '+fmt(pair.rms,2)+' pe · flerårig M1-ranking: absolut plats '+peer.rankAbsolute+', relativ plats '+peer.rankRelative+'. Teman sorteras från störst till minst RMS-skillnad.';
+  for(const t of pair.themes.slice().sort((a,b)=>b.rms-a.rms||a.id.localeCompare(b.id))){const tr=el('tr'),td=el('td'),bar=el('div','syn-bar'),fill=el('i');tr.dataset.theme=t.id;tr.dataset.mean=String(t.mean);tr.dataset.rms=String(t.rms);tr.dataset.share=t.share===null?'':String(t.share);fill.style.width=(100*(t.share??0))+'%';bar.append(fill);td.append(bar,el('span','muted',pct(t.share)));tr.append(el('td','',THEME_GROUPS.find(g=>g.id===t.id).label),el('td','num',signed(t.mean)),el('td','num',fmt(t.rms,2)),td);themes.append(tr)}
+ }
+ let d=diagnostics.get(region);if(!d){d=synthesisDiagnostics(panel,scenarios,region);diagnostics.set(region,d)}
+ for(const z of d){const label=z.mode==='relative'?'Relativ':'Absolut';stat(diag,label+' profil – ARI',metric(z.ari),'Medel över fyra alternativa modellfamiljer, två kluster');stat(diag,label+' profil – topp 10',pct(z.overlap),'Medelöverlapp mot M1 på flerårspanelen')}
+ const low=d.some(z=>z.ari<.5),overlap=d.length?average(d.map(z=>z.overlap)):null;
+ $('synthesisDecision').textContent='På denna panel är '+(low?'minst en genomsnittlig ARI under 0,50 (beskrivande arbetsgräns). ':'båda genomsnittliga ARI minst 0,50. ')+'Genomsnittligt överlapp i närhetsranking: '+pct(overlap)+'. Bedöm både närhetsranking och klusterdiagnostik; måtten har olika betydelse och är inte direkt jämförbara.';
+}
+
 function render(){
  if(!model)return;
  clear();const {data,D,shared,cuts,quality,best}=model,rows=data.eligible,n=rows.length,region=$('region').value,index=rows.findIndex(r=>r.id===region),raw=data.rows.find(r=>r.id===region);
@@ -595,6 +650,7 @@ function render(){
  updateTrajectory();
  updateThemeCorr();
  drawRobust();
+ updateSynthesis();
  if(!groups.length){$('clusterMembers').textContent='Inga kluster för valt underlag.';return}
  for(const [g,ids] of groups.entries()){const c=el('button','cluster-card');c.type='button';c.dataset.cluster=String(g+1);c.style.setProperty('--cluster',colors[g]);c.setAttribute('aria-pressed',String(g===selectedCluster));c.append(el('strong','','Kluster '+(g+1)),el('span','',ids.length+' kommuner'),el('small','',ids.includes(index)?name(region)+' ingår':''));
   const dots=el('div','dots');for(const j of ids){const dot=el('i',j===index?'selected':'');dot.title=name(rows[j].id);dots.append(dot)}c.append(dots);c.onclick=()=>{selectedCluster=g;render()};$('clusterCards').append(c)}
@@ -608,11 +664,11 @@ function render(){
 async function update(){
  const token=++request,years=$('period').value==='pooled'?cat.years:[$('year').value],coverage=Number($('coverage').value),key=years.join(',')+'|'+coverage;$('year').disabled=$('period').value==='pooled';url();
  if(model&&key===activeKey){selectedCluster=null;pairRegion=null;render();return}
- clear();$('status').textContent='Laddar och jämför kommunernas svar…';model=null;if(robustActive){$('robustContent').hidden=true;$('robustStatus').textContent='Uppdaterar robusthetsanalysen…'}if(themeCorrActive){++themeCorrToken;themeCorrResult=null;$('themeCorrContent').hidden=true;$('themeCorrStatus').textContent='Uppdaterar korrelationsanalysen…'}if(trajectoryActive){++trajectoryToken;$('trajectoryContent').hidden=true;$('trajectoryStatus').textContent='Uppdaterar årsanalysen…'}
+ clear();$('status').textContent='Laddar och jämför kommunernas svar…';model=null;if(synthesisActive){++synthesisToken;synthesisResult=null;$('synthesisContent').hidden=true;$('synthesisStatus').textContent='Uppdaterar resultatbilden…'}if(robustActive){$('robustContent').hidden=true;$('robustStatus').textContent='Uppdaterar robusthetsanalysen…'}if(themeCorrActive){++themeCorrToken;themeCorrResult=null;$('themeCorrContent').hidden=true;$('themeCorrStatus').textContent='Uppdaterar korrelationsanalysen…'}if(trajectoryActive){++trajectoryToken;$('trajectoryContent').hidden=true;$('trajectoryStatus').textContent='Uppdaterar årsanalysen…'}
  try{const values=await Promise.all(years.map(y=>load('summary/'+y+'.json')));if(token!==request)return;const data=prepareSimilarity(cat,Object.fromEntries(years.map((y,i)=>[y,values[i]])),years,coverage);model=analyzeSimilarity(data);activeKey=key;selectedCluster=null;pairRegion=null;const old=$('clusterCount').value;opts('clusterCount',[['auto','Automatiskt (2–8)'],...Object.keys(model.quality).map(k=>[k,k+' kluster'])],old);url();render()}catch(e){if(token===request){model=null;clear();$('status').textContent='Analysen kunde inte genomföras: '+e.message}}
 }
 (async()=>{cat=await load('catalog.json');if(cat.result_policy!=='direct_scb_only_v1'||!cat.summary_available)throw Error('Äldre eller ofullständigt datapaket. Uppdatera webbplatsen.');
  const p=new URLSearchParams(location.search);opts('region',Object.entries(cat.regions).filter(([r])=>isMunicipal(r)).sort((a,b)=>a[1].localeCompare(b[1],'sv')),p.get('region')||'2580');opts('year',cat.years.map(y=>[y,y]),p.get('year')||cat.years.at(-1));if(p.get('period')==='pooled')$('period').value='pooled';if(['90','95','100'].includes(p.get('coverage')))$('coverage').value=p.get('coverage');opts('clusterCount',[['auto','Automatiskt (2–8)'],...Array.from({length:7},(_,i)=>[String(i+2),(i+2)+' kluster'])],p.get('k')||'auto');
- for(const id of ['region','period','year','coverage'])$(id).onchange=update;$('clusterCount').onchange=()=>{selectedCluster=null;url();render()};$('memberSearch').oninput=()=>render();$('ordinationLabels').onchange=render;$('ordinationFocus').onchange=render;$('themeMode').onchange=()=>{themeSelected=null;drawTheme();updateTrajectory();drawRobust()};$('themeK').onchange=()=>{themeSelected=null;drawTheme()};$('themeLabels').onchange=drawTheme;$('themeZoom').onchange=drawTheme;$('trajectoryStart').onclick=()=>{trajectoryActive=true;$('trajectoryStart').hidden=true;updateTrajectory()};for(const id of ['trajectoryCompare','trajectoryZoom','trajectoryBackground'])$(id).onchange=updateTrajectory;opts('themeCorrYear',cat.years.map(y=>[y,y]),cat.years.at(-1));$('themeCorrStart').onclick=()=>{themeCorrActive=true;updateThemeCorr()};for(const id of ['themeCorrYear','themeCorrRank','themeCorrScatterMode'])$(id).onchange=drawThemeCorr;$('robustStart').onclick=()=>{robustActive=true;drawRobust()};$('robustK').onchange=drawRobust;await update()
+ for(const id of ['region','period','year','coverage'])$(id).onchange=update;$('clusterCount').onchange=()=>{selectedCluster=null;url();render()};$('memberSearch').oninput=()=>render();$('ordinationLabels').onchange=render;$('ordinationFocus').onchange=render;$('themeMode').onchange=()=>{themeSelected=null;drawTheme();updateTrajectory();drawRobust()};$('themeK').onchange=()=>{themeSelected=null;drawTheme()};$('themeLabels').onchange=drawTheme;$('themeZoom').onchange=drawTheme;$('trajectoryStart').onclick=()=>{trajectoryActive=true;$('trajectoryStart').hidden=true;updateTrajectory()};for(const id of ['trajectoryCompare','trajectoryZoom','trajectoryBackground'])$(id).onchange=updateTrajectory;opts('themeCorrYear',cat.years.map(y=>[y,y]),cat.years.at(-1));$('themeCorrStart').onclick=()=>{themeCorrActive=true;updateThemeCorr()};for(const id of ['themeCorrYear','themeCorrRank','themeCorrScatterMode'])$(id).onchange=drawThemeCorr;$('robustStart').onclick=()=>{robustActive=true;drawRobust()};$('robustK').onchange=drawRobust;$('synthesisStart').onclick=()=>{synthesisActive=true;updateSynthesis()};for(const id of ['synthesisSort','synthesisMode'])$(id).onchange=drawSynthesis;await update()
 })().catch(e=>{$('status').textContent=e.message});
 </script><script src="shared-ui.js?v=65"></script></body></html>
