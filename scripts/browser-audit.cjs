@@ -775,7 +775,6 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const ta=core.themePosition([10,...Array(9).fill(0)],'relative');assert(Math.abs(ta.y+1)<1e-10);
  const themeFixture={years:['2025'],coverage:100,features:mapped.map(id=>({id,year:'2025'})),eligible:[0,1,2,3].map(i=>({id:String(i),v:mapped.map(id=>40+5*i+2*core.THEME_GROUPS.findIndex(t=>t.questions.includes(id)))}))};
  assert(Math.abs(core.buildThemeModel(themeFixture,'absolute').D[0][1]-5)<1e-10);assert(core.buildThemeModel(themeFixture,'relative').D[0][1]<1e-10);
- const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');
  const independentForces=(raw,method,reference='annual')=>{
   if(!raw.length)return {dev:[],positions:[],den:100*core.THEME_GROUPS.length};
   const mean=v=>v.reduce((s,x)=>s+x,0)/v.length,m=raw[0][0].length,ny=raw[0].length;
@@ -889,6 +888,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   return eligible;
  }
  await sim.goto('http://127.0.0.1:8000/similarity.html?year='+latest);
+ const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');
  assert.deepEqual(await sim.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
  assert.equal(await sim.locator('header nav a[aria-current="page"]').getAttribute('href'),'similarity.html');
  const annualEligible=await verifySim([latest],90);
