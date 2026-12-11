@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -906,6 +906,50 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  }
  await sim.locator('#themeMode').selectOption('absolute');
  console.log('Temaförflyttningar: '+ty.join(',')+' · '+fixedIds.length+' kommuner · '+common.reduce((a,b)=>a+b.length,0)+' gemensamma frågor');
+
+ // Correlation verification against independently calculated fixed question profiles.
+ const xa=Array.from({length:20},(_,i)=>i);
+ assert.equal(core.themePearson(xa,xa.map(x=>2*x+1)),1);assert.equal(core.themePearson(xa,xa.map(x=>-x)),-1);
+ assert.equal(core.themePearson(xa,xa.map(()=>3)),null);assert.equal(core.themePearson(xa.slice(1),xa.slice(1)),null);
+ const pearson=(a,b)=>{if(a.length<20)return null;const n=a.length,sx=a.reduce((s,v)=>s+v,0),sy=b.reduce((s,v)=>s+v,0),xx=a.reduce((s,v)=>s+v*v,0)-sx*sx/n,yy=b.reduce((s,v)=>s+v*v,0)-sy*sy/n,xy=a.reduce((s,v,i)=>s+v*b[i],0)-sx*sy/n;return xx>1e-10&&yy>1e-10?xy/Math.sqrt(xx*yy):null};
+ const calc=(source,years)=>years.map((year,y)=>{const o={year};for(const mode of ['absolute','relative']){const cols=tt.map((_,i)=>Object.values(source).map(r=>r.raw[y][i]-(mode==='relative'?r.levels[y]:0)));o[mode]=cols.map(a=>cols.map(b=>pearson(a,b)))}return o});
+ const expectedCorr=calc(fixed,ty);
+ await sim.locator('#themeCorrStart').click();
+ await sim.waitForFunction(()=>!document.querySelector('#themeCorrContent').hidden&&document.querySelector('#themeCorrStatus').textContent.includes('fasta kommuner'),{},{timeout:180000});
+ assert.match(await sim.locator('#themeCorrStatus').textContent(),new RegExp(fixedIds.length+' fasta kommuner'));
+ async function verifyCorrMatrix(expected){
+  for(const [mode,id] of [['absolute','themeCorrAbsolute'],['relative','themeCorrRelative']]){
+   const cells=await sim.locator('#'+id+' .tc-cell').evaluateAll(es=>es.map(e=>({i:Number(e.dataset.i),j:Number(e.dataset.j),v:e.dataset.value===''?null:Number(e.dataset.value)})));
+   assert.equal(cells.length,tt.length**2);
+   for(const c of cells){const v=expected[mode][c.i][c.j];if(v===null)assert.equal(c.v,null);else assert(Math.abs(c.v-v)<1e-8)}
+  }
+ }
+ for(const y of expectedCorr){await sim.locator('#themeCorrYear').selectOption(y.year);await verifyCorrMatrix(y)}
+ const last=expectedCorr.at(-1),firstPair=[0,1];
+ if(fixedIds.length>=20&&Number.isFinite(last.absolute[0][1])){
+  await sim.locator('#themeCorrAbsolute .tc-cell[data-i="0"][data-j="1"]').click();
+  assert.equal(await sim.locator('#themeCorrRelative .tc-cell[aria-pressed=true]').count(),2);
+  const pts=await sim.locator('#themeCorrTrend circle[data-mode]').evaluateAll(es=>es.map(e=>({mode:e.dataset.mode,year:e.dataset.year,v:Number(e.dataset.value)})));
+  for(const p of pts){assert(Math.abs(p.v-expectedCorr.find(e=>e.year===p.year)[p.mode][0][1])<1e-8)}
+  assert.equal(pts.length,expectedCorr.reduce((n,r)=>n+['absolute','relative'].filter(m=>Number.isFinite(r[m][0][1])).length,0));
+  for(const mode of ['absolute','relative']){
+   await sim.locator('#themeCorrScatterMode').selectOption(mode);
+   const p=await sim.locator('#themeCorrScatter .tc-scatter-point').evaluateAll(es=>es.map(e=>({id:e.dataset.region,x:Number(e.dataset.x),y:Number(e.dataset.y)})));
+   assert.deepEqual(p.map(x=>x.id).sort(),fixedIds);
+   for(const z of p){const row=fixed[z.id],offset=mode==='relative'?row.levels.at(-1):0;assert(Math.abs(z.x-(row.raw.at(-1)[0]-offset))<1e-8);assert(Math.abs(z.y-(row.raw.at(-1)[1]-offset))<1e-8)}
+  }
+  for(const rank of ['absolute','relative','weak','change','stable']){
+   await sim.locator('#themeCorrRank').selectOption(rank);
+   const vals=await sim.locator('#themeCorrPairs button').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));
+   assert.equal(vals.length,10);
+   const score=v=>rank==='weak'||rank==='stable'?-Math.abs(v):Math.abs(v);
+   for(let i=1;i<vals.length;i++)assert(score(vals[i-1])>=score(vals[i])-1e-10);
+  }
+  await sim.locator('#themeCorrRank').selectOption('absolute');
+ }
+ await sim.locator('#themeCorrScatterMode').selectOption('absolute');
+ console.log('Temakorrelationer: '+ty.join(',')+' · '+fixedIds.length+' fasta kommuner · 45 temapar');
+ for(const y of expectedCorr){const a=[],b=[];for(let i=0;i<tt.length;i++)for(let j=i+1;j<tt.length;j++){if(Number.isFinite(y.absolute[i][j]))a.push(y.absolute[i][j]);if(Number.isFinite(y.relative[i][j]))b.push(y.relative[i][j])}console.log('Temakorrelationer '+y.year+': '+JSON.stringify({n:fixedIds.length,absoluteMeanAbs:a.length?a.reduce((s,v)=>s+Math.abs(v),0)/a.length:null,relativeMeanAbs:b.length?b.reduce((s,v)=>s+Math.abs(v),0)/b.length:null,absoluteNegative:a.filter(v=>v<0).length,relativeNegative:b.filter(v=>v<0).length}))}
  await sim.screenshot({path:'audit/screenshots/similarity.html.png',fullPage:true});
  assert.deepEqual(simErrors,[]);await sim.close();
  report.push({page:'similarity.html',status:'pass',annual:annualEligible.length,pooled:pooledEligible.length,complete:completeEligible.length});
