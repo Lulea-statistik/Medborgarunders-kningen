@@ -770,9 +770,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  }
 
  const mapped=core.THEME_GROUPS.flatMap(t=>t.questions);
- assert.equal(core.THEME_GROUPS.length,9);assert.equal(new Set(mapped).size,mapped.length);assert.deepEqual(mapped.slice().sort(),Object.keys(catalog.questions).sort());
- const tp=core.themePosition(Array(9).fill(60),'absolute');assert(Math.hypot(tp.x,tp.y)<1e-10);
- const ta=core.themePosition([10,0,0,0,0,0,0,0,0],'relative');assert(Math.abs(ta.y+1)<1e-10);
+ assert.equal(core.THEME_GROUPS.length,10);assert(core.THEME_GROUPS.every(t=>t.questions.length>=9&&t.questions.length<=14));assert.equal(new Set(mapped).size,mapped.length);assert.deepEqual(mapped.slice().sort(),Object.keys(catalog.questions).sort());
+ const tp=core.themePosition(Array(10).fill(60),'absolute');assert(Math.hypot(tp.x,tp.y)<1e-10);
+ const ta=core.themePosition([10,...Array(9).fill(0)],'relative');assert(Math.abs(ta.y+1)<1e-10);
  const themeFixture={years:['2025'],coverage:100,features:mapped.map(id=>({id,year:'2025'})),eligible:[0,1,2,3].map(i=>({id:String(i),v:mapped.map(id=>40+5*i+2*core.THEME_GROUPS.findIndex(t=>t.questions.includes(id)))}))};
  assert(Math.abs(core.buildThemeModel(themeFixture,'absolute').D[0][1]-5)<1e-10);assert(core.buildThemeModel(themeFixture,'relative').D[0][1]<1e-10);
  async function verifyTheme(years,coverage,eligible){
@@ -783,29 +783,38 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   }
   const ids=Object.keys(values).sort(),points=sim.locator('#themePlot .theme-point');
   assert.equal(await sim.locator('#themeClassification li').count(),mapped.length);
-  assert.equal(await sim.locator('#themePlot [data-theme]').count(),9);
+  assert.equal(await sim.locator('#themePlot [data-theme]').count(),themes.length);
   for(const mode of ['absolute','relative']){
    await sim.locator('#themeMode').selectOption(mode);
    assert.deepEqual((await points.evaluateAll(es=>es.map(e=>e.dataset.region))).sort(),ids);
    if(ids.length){
     const selected=ids.includes('2580')?'2580':ids[0];await sim.locator('#region').selectOption(selected);
-    const expected=Object.fromEntries(ids.map(id=>[id,themes.map((t,i)=>values[id].reduce((sum,v)=>sum+v[i]-(mode==='relative'?v.reduce((a,b)=>a+b,0)/9:0),0)/years.length)]));
+    const expected=Object.fromEntries(ids.map(id=>[id,themes.map((t,i)=>values[id].reduce((sum,v)=>sum+v[i]-(mode==='relative'?v.reduce((a,b)=>a+b,0)/themes.length:0),0)/years.length)]));
     const actual=await sim.locator('#themeProfile .theme-profile-row').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));
-    assert.equal(actual.length,9);actual.forEach((v,i)=>assert(Math.abs(v-expected[selected][i])<1e-8));
+    assert.equal(actual.length,themes.length);actual.forEach((v,i)=>assert(Math.abs(v-expected[selected][i])<1e-8));
     const pts=await points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,x:Number(e.dataset.x),y:Number(e.dataset.y),g:e.dataset.cluster})));
-    for(const p of pts){const w=expected[p.id].map(v=>Math.max(0,v)),sum=w.reduce((a,b)=>a+b,0);const x=sum>1e-10?w.reduce((a,v,i)=>a+v*Math.cos(-Math.PI/2+2*Math.PI*i/9)/sum,0):0,y=sum>1e-10?w.reduce((a,v,i)=>a+v*Math.sin(-Math.PI/2+2*Math.PI*i/9)/sum,0):0;assert(Math.abs(p.x-x)<1e-8&&Math.abs(p.y-y)<1e-8)}
+    for(const p of pts){const w=expected[p.id].map(v=>Math.max(0,v)),sum=w.reduce((a,b)=>a+b,0);const x=sum>1e-10?w.reduce((a,v,i)=>a+v*Math.cos(-Math.PI/2+2*Math.PI*i/themes.length)/sum,0):0,y=sum>1e-10?w.reduce((a,v,i)=>a+v*Math.sin(-Math.PI/2+2*Math.PI*i/themes.length)/sum,0):0;assert(Math.abs(p.x-x)<1e-8&&Math.abs(p.y-y)<1e-8)}
+    const zoomSnapshot=async()=>points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,x:Number(e.dataset.x),y:Number(e.dataset.y),g:e.dataset.cluster,cx:Number(e.getAttribute('cx')),cy:Number(e.getAttribute('cy'))})).sort((a,b)=>a.id.localeCompare(b.id)));
+    await sim.locator('#themeZoom').selectOption('auto');
+    const auto=await zoomSnapshot(),maxRadius=Math.max(...auto.map(p=>Math.hypot(p.x,p.y))),scale=Number(await sim.locator('#themePlot').getAttribute('data-scale'));
+    assert(Math.abs(scale-(maxRadius>1e-10?Math.max(1,.92/maxRadius):1))<1e-9);
+    for(const p of auto){assert(Math.abs(p.cx-(450+205*p.x*scale))<1e-8);assert(Math.abs(p.cy-(302+205*p.y*scale))<1e-8);assert(Math.hypot(p.cx-450,p.cy-302)<=205+1e-8)}
+    await sim.locator('#themeZoom').selectOption('full');
+    assert.equal(Number(await sim.locator('#themePlot').getAttribute('data-scale')),1);
+    const full=await zoomSnapshot();assert.deepEqual(auto.map(({cx,cy,...p})=>p),full.map(({cx,cy,...p})=>p));for(const p of full){assert(Math.abs(p.cx-(450+205*p.x))<1e-8);assert(Math.abs(p.cy-(302+205*p.y))<1e-8)}
+    await sim.locator('#themeZoom').selectOption('auto');
     if(ids.length>=3){
      await sim.locator('#themeK').selectOption('2');
      const members=await points.evaluateAll(es=>es.map(e=>({id:e.dataset.region,g:e.dataset.cluster})));
      assert.equal(new Set(members.map(x=>x.g)).size,2);
      const cells=await sim.locator('#themeClusterHeat .cell').evaluateAll(es=>es.map(e=>({theme:e.dataset.theme,g:e.dataset.cluster,v:Number(e.dataset.value)})));
-     assert.equal(cells.length,18);
+     assert.equal(cells.length,2*themes.length);
      for(const c of cells){const i=themes.findIndex(t=>t.id===c.theme),rows=members.filter(r=>r.g===c.g);assert(Math.abs(c.v-rows.reduce((sum,r)=>sum+expected[r.id][i],0)/rows.length)<1e-8)}
     }
    }else assert.equal(await sim.locator('#themeProfile .theme-profile-row').count(),0);
   }
   await sim.locator('#themeMode').selectOption('absolute');
-  console.log('Temaanalys: '+years.join(',')+' '+coverage+' %: '+ids.length+' kommuner, nio teman');
+  console.log('Temaanalys: '+years.join(',')+' '+coverage+' %: '+ids.length+' kommuner, tio teman');
  }
  async function verifySim(years,coverage){
   const eligible=municipalIds.filter(r=>years.every(y=>Object.values(direct[y]).filter(v=>Number.isFinite(v[r])).length>=Math.ceil(Object.keys(direct[y]).length*coverage/100-1e-9)));
