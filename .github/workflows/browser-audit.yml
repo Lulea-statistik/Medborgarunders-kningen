@@ -11,7 +11,7 @@ permissions:
   actions: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
@@ -49,6 +49,10 @@ jobs:
           cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: python scripts/build_site.py
       - run: python scripts/lulea_findings.py
+      - run: |
+          node scripts/robust-question-patterns.cjs
+          node scripts/ceiling-effects.cjs
+          node scripts/build-question-character.cjs
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           mkdir -p audit/screenshots
