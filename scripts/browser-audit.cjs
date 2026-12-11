@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -1014,6 +1014,60 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await sim.waitForFunction(period=>!document.querySelector('#robustContent').hidden&&document.querySelector('#robustStatus').textContent.includes(period),ty.join(', '),{timeout:180000});
  await verifyRobust(ty,pooledEligible);
  await sim.locator('#themeMode').selectOption('absolute');
+
+ // Synthesis on exactly the same longitudinal panel in every scenario.
+ const sp=independentPanel(ty,90,pooledEligible),sn=sp.rows.length;
+ if(sn>=11){
+  const sr=sp.rows.some(r=>r.id==='2580')?'2580':sp.rows[0].id,si=sp.rows.findIndex(r=>r.id===sr);
+  const scenarios=[...ty.map((year,y)=>({key:year,p:{...sp,years:[year],rows:sp.rows.map(r=>({...r,raw:r.raw.map(a=>[a[y]])}))}})),{key:'pooled',p:sp}];
+  const scores=scenarios.map(({key,p})=>({key,...Object.fromEntries(['absolute','relative'].map(mode=>{
+   const counts=Array(sn).fill(0);
+   for(const [id,omit] of specs.slice(1)){
+    const D=independentD(p,mode,id.startsWith('M5')?'M5':id,omit);
+    const top=sp.rows.map((r,j)=>({j,id:r.id,d:D[si][j]})).filter(z=>z.j!==si).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id)).slice(0,10);
+    for(const z of top)counts[z.j]+=id.startsWith('M5')?.1:1;
+   }
+   return [mode,counts.map(v=>v/4)];
+  }))}));
+  const annual=scores.slice(0,-1),pooled=scores.at(-1),rankAbs=independentD(sp,'absolute','M1')[si],rankRel=independentD(sp,'relative','M1')[si];
+  const ranking=sp.rows.map((r,j)=>({id:r.id,j})).filter(z=>z.j!==si).map(z=>{
+   const a=annual.map(s=>s.absolute[z.j]),b=annual.map(s=>s.relative[z.j]),annualAbsolute=rmean(a),annualRelative=rmean(b),pooledAbsolute=pooled.absolute[z.j],pooledRelative=pooled.relative[z.j];
+   return {...z,annualAbsolute,annualRelative,pooledAbsolute,pooledRelative,score:rmean([...a,...b]),min:Math.min(annualAbsolute,annualRelative,pooledAbsolute,pooledRelative),stableYears:a.filter((v,i)=>v>=.75-1e-10&&b[i]>=.75-1e-10).length};
+  });
+  const ra=ranking.slice().sort((a,b)=>rankAbs[a.j]-rankAbs[b.j]||a.id.localeCompare(b.id)),rr=ranking.slice().sort((a,b)=>rankRel[a.j]-rankRel[b.j]||a.id.localeCompare(b.id));
+  ranking.forEach(z=>{z.rankAbsolute=ra.findIndex(x=>x.id===z.id)+1;z.rankRelative=rr.findIndex(x=>x.id===z.id)+1});
+  await sim.locator('#region').selectOption(sr);
+  await sim.locator('#synthesisStart').click();
+  await sim.waitForFunction(()=>!document.querySelector('#synthesisContent').hidden&&document.querySelector('#synthesisStatus').textContent.includes('fasta kommuner'),{},{timeout:180000});
+  assert.match(await sim.locator('#synthesisStatus').textContent(),new RegExp(sn+' fasta kommuner'));
+  for(const sort of ['score','min','pooled']){
+   await sim.locator('#synthesisSort').selectOption(sort);
+   const v=z=>sort==='min'?z.min:sort==='pooled'?rmean([z.pooledAbsolute,z.pooledRelative]):z.score;
+   const expected=ranking.slice().sort((a,b)=>v(b)-v(a)||b.score-a.score||b.min-a.min||a.rankAbsolute-b.rankAbsolute||a.id.localeCompare(b.id)).slice(0,10);
+   const actual=await sim.locator('#synthesisRanking tr').evaluateAll(es=>es.map(e=>({id:e.dataset.region,...Object.fromEntries([...e.querySelectorAll('[data-metric]')].map(c=>[c.dataset.metric,Number(c.dataset.value)]))})));
+   assert.equal(actual.length,10);
+   // Exact ordering unless floating point differences occur between tied scores.
+   for(let i=0;i<actual.length;i++){const e=ranking.find(z=>z.id===actual[i].id);assert(Math.abs(v(e)-v(expected[i]))<1e-8);for(const k of ['score','annualAbsolute','annualRelative','pooledAbsolute','pooledRelative','stableYears'])assert(Math.abs(actual[i][k]-e[k])<1e-8)}
+  }
+  await sim.locator('#synthesisSort').selectOption('score');
+  const peerId=await sim.locator('#synthesisRanking tr').first().getAttribute('data-region'),pj=sp.rows.findIndex(r=>r.id===peerId);
+  await sim.locator('#synthesisRanking tr').first().locator('button').click();
+  const actualYears=await sim.locator('#synthesisYears .syn-year').evaluateAll(es=>es.map(e=>({year:e.dataset.year,a:Number(e.dataset.absolute),b:Number(e.dataset.relative)})));
+  assert.equal(actualYears.length,ty.length);
+  for(const z of actualYears){const e=annual.find(a=>a.key===z.year);assert(Math.abs(z.a-e.absolute[pj])<1e-8&&Math.abs(z.b-e.relative[pj])<1e-8)}
+  for(const mode of ['absolute','relative']){
+   await sim.locator('#synthesisMode').selectOption(mode);
+   const diff=sp.rows[si].raw[0].map((x,y)=>{const u=sp.rows[pj].raw[0][y],d=u.map((v,j)=>v-x[j]);return mode==='relative'?d.map(v=>v-rmean(d)):d});
+   const expected=tt.map((t,i)=>{const a=diff.map(d=>d[i]);return {id:t.id,mean:rmean(a),sq:rmean(a.map(v=>v*v))}});
+   const total=expected.reduce((s,t)=>s+t.sq,0);
+   const actual=await sim.locator('#synthesisThemes tr').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,mean:Number(e.dataset.mean),rms:Number(e.dataset.rms),share:e.dataset.share===''?null:Number(e.dataset.share)})));
+   assert.equal(actual.length,tt.length);
+   for(const t of actual){const e=expected.find(z=>z.id===t.id);assert(Math.abs(t.mean-e.mean)<1e-8&&Math.abs(t.rms-Math.sqrt(e.sq))<1e-8);if(total>1e-12)assert(Math.abs(t.share-e.sq/total)<1e-8);else assert.equal(t.share,null)}
+   assert(Math.abs(Math.sqrt(total/tt.length)-(mode==='absolute'?rankAbs[pj]:rankRel[pj]))<1e-8);
+  }
+  await sim.locator('#synthesisMode').selectOption('absolute');
+  console.log('Samlad temabedömning: '+JSON.stringify({n:sn,region:sr,years:ty,ranking:ranking.slice().sort((a,b)=>b.score-a.score||b.min-a.min||a.rankAbsolute-b.rankAbsolute||a.id.localeCompare(b.id)).slice(0,10).map(({j,...z})=>z)}));
+ }
  await sim.screenshot({path:'audit/screenshots/similarity.html.png',fullPage:true});
  assert.deepEqual(simErrors,[]);await sim.close();
  report.push({page:'similarity.html',status:'pass',annual:annualEligible.length,pooled:pooledEligible.length,complete:completeEligible.length});
