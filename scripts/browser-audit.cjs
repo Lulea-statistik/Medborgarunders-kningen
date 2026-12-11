@@ -955,6 +955,12 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
     assert.equal(actual.length,ty.length);
     assert(Math.abs(Number(await sim.locator('#trajectoryPlot').getAttribute('data-denominator'))-expected.den)<1e-8);
     actual.forEach((v,i)=>{assert.equal(v.year,ty[i]);assert(Math.abs(v.x-expected.positions[si][i].x)<1e-8&&Math.abs(v.y-expected.positions[si][i].y)<1e-8)});
+    await sim.locator('#trajectoryVectors').check();
+    const arrows=await sim.locator('#trajectoryPlot line[data-force-theme]').evaluateAll(es=>es.map(e=>({id:e.dataset.forceTheme,w:Number(e.dataset.weight),d:Number(e.dataset.deviation)})));
+    assert.equal(arrows.length,tt.length);
+    for(const a of arrows){const i=tt.findIndex(t=>t.id===a.id),d=expected.dev[si].at(-1)[i];assert(Math.abs(a.d-d)<1e-8&&Math.abs(a.w-d/expected.den)<1e-8)}
+    await sim.locator('#trajectoryVectors').uncheck();
+    assert.equal(await sim.locator('#trajectoryPlot line[data-force-theme]').count(),0);
     const net=Math.hypot(actual.at(-1).x-actual[0].x,actual.at(-1).y-actual[0].y);
     const contributions=await sim.locator('#trajectoryChanges tr').evaluateAll(es=>es.map(e=>e.dataset.contribution===''?null:Number(e.dataset.contribution)));
     assert.equal(contributions.length,tt.length);
