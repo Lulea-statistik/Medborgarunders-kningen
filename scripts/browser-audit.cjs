@@ -419,6 +419,9 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
         assert.equal(await page.locator('#characterMetrics .char-spark-card').count(),4);
         for(const metric of ['median','spread','concentration','asymmetry']){
          const card=page.locator('#characterMetrics [data-metric="'+metric+'"]');
+         const explanation=card.locator('.char-metric-explanation');
+         assert.equal(await explanation.count(),metric==='median'?0:1);
+         if(metric!=='median')assert((await explanation.textContent()).trim().length>40);
          const expected=[series.map(z=>metric==='median'?z.median:z.raw[metric])];
          if(metric!=='median')expected.push(series.map(z=>z.logit[clip][metric]));
          const actual=await card.locator('svg').evaluateAll(svgs=>svgs.map(s=>[...s.querySelectorAll('circle')].map(e=>({year:e.dataset.year,value:Number(e.dataset.value)}))));
