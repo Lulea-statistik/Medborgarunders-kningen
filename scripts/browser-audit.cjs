@@ -373,6 +373,36 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#stabilityCohort').selectOption('annual');
       await verifyStability(false);
       await page.locator('#stabilityCohort').selectOption('matched');
+      // Integrated character profile: cross-check published summary against audit outputs.
+      await page.waitForFunction(()=>!document.getElementById('characterPanel').hidden,null,{timeout:180000});
+      const character=JSON.parse(fs.readFileSync('site-data/question-character.json','utf8'));
+      const profile=character.questions[current.question];
+      assert(profile);
+      assert((await page.locator('#characterTitle').textContent()).includes(q.label));
+      assert.equal(await page.locator('#characterPatterns tr').count(),6);
+      assert.equal(await page.locator('#characterPanels tr').count(),6);
+      for(const strict of [false,true]){
+       await page.locator('#characterStrict').selectOption(strict?'strict':'ordinary');
+       for(const clip of ['0.1','0.5','1']){
+        await page.locator('#characterClip').selectOption(clip);
+        for(const p of profile.patterns){
+         const row=page.locator('#characterPatterns [data-pattern="'+p.pattern+'"]');
+         assert.equal(await row.getAttribute('data-robust'),String(strict?p.strict_robust:p.robust));
+        }
+        const lower=profile.asymmetry.find(x=>x.side==='lower'&&x.strict===strict),upper=profile.asymmetry.find(x=>x.side==='upper'&&x.strict===strict);
+        for(const k of character.keys){
+         const count=x=>{const p=x.panels.find(z=>z.key===k);return p.valid===character.years.length?p.hits+'/'+character.years.length:'–'};
+         const cells=await page.locator('#characterPanels [data-panel="'+k+'"] td').allTextContents();
+         assert.deepEqual(cells.slice(1),[count(lower.raw),count(lower.transformed[clip]),count(upper.raw),count(upper.transformed[clip])]);
+        }
+        const expected=character.robustness.filter(x=>x.strict===strict&&String(x.clip)===clip).flatMap(x=>x.both.map(z=>z.id)).sort();
+        const actual=await page.locator('#characterPersistent button').evaluateAll(bs=>bs.map(b=>b.dataset.question).sort());
+        assert.deepEqual(actual,expected);
+       }
+      }
+      await page.locator('#characterStrict').selectOption('ordinary');
+      await page.locator('#characterClip').selectOption('0.5');
+
 
 
 
