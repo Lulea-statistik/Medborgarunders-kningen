@@ -67,6 +67,34 @@ function analyzeSimilarity(data){
  return {data,D,shared,cuts,quality,best,ordination:classicalMDS(D)};
 }
 
+
+const THEME_GROUPS=[{"id":"safety","label":"Trygghet och beredskap","description":"Trygghet, oro, ordning, polis och krisberedskap","questions":["TAB5857:700","TAB5857:710","TAB5864:720","TAB5864:730","TAB5864:740","TAB5864:750","TAB5864:760","TAB5864:770","TAB5864:780","TAB5872:790","TAB5872:800","TAB5872:810","TAB5872:820","TAB5872:830","TAB5872:840","TAB5872:850","TAB5872:860","TAB5872:870","TAB5872:880","TAB5865:890","TAB5865:900","TAB5866:910","TAB5856:680"]},{"id":"education","label":"Utbildning och arbete","description":"Skola, barnomsorg, arbete och studiemöjligheter","questions":["TAB4470:010","TAB4470:020","TAB4470:030","TAB4470:050","TAB5846:140","TAB5847:200","TAB5847:210"]},{"id":"care","label":"Vård, omsorg och stöd","description":"Omsorg, socialtjänst och tillgång till vård","questions":["TAB4470:040","TAB4470:060","TAB4470:070","TAB5846:150","TAB5851:230"]},{"id":"leisure","label":"Kultur, fritid och mötesplatser","description":"Kultur, bibliotek, idrott, rekreation och mötesplatser","questions":["TAB5846:110","TAB5846:120","TAB5879:400","TAB5879:410","TAB5879:420","TAB5879:430","TAB5879:440","TAB5879:450","TAB5879:460","TAB5879:470","TAB5879:480","TAB5855:500","TAB5855:510","TAB5855:520","TAB5855:530","TAB5855:540","TAB5856:640","TAB5856:650","TAB5856:660","TAB5856:670"]},{"id":"living","label":"Boende och lokal livsmiljö","description":"Boendemiljö, närservice och platsens attraktivitet","questions":["TAB5846:100","TAB5846:130","TAB5846:180","TAB5851:240","TAB5851:250","TAB5789:260","TAB5875:1210","TAB5878:1240"]},{"id":"mobility","label":"Transport och infrastruktur","description":"Resmöjligheter, vägnät, parkering och trafik","questions":["TAB5846:160","TAB5846:170","TAB5852:300","TAB5852:310","TAB5852:320","TAB5852:330","TAB5852:340","TAB5852:350","TAB5852:360","TAB5852:370","TAB5852:380","TAB5856:600","TAB5856:610","TAB5856:620","TAB5856:630"]},{"id":"environment","label":"Miljö och hållbarhet","description":"Avfall, återvinning, miljö, klimat och vatten","questions":["TAB5858:1000","TAB5858:1010","TAB5858:1020","TAB5858:1030","TAB5858:1040","TAB5858:1050","TAB5858:1060"]},{"id":"service","label":"Kommunservice och bemötande","description":"Kommunala tjänster, tillgänglighet, bemötande och drift","questions":["TAB5851:220","TAB5856:690","TAB5859:920","TAB5867:940","TAB5871:1140","TAB5876:1220"]},{"id":"democracy","label":"Demokrati, tillit och delaktighet","description":"Inflytande, förtroende, inkludering och social tillit","questions":["TAB5846:190","TAB5859:930","TAB5868:950","TAB5868:960","TAB5868:970","TAB5869:980","TAB5860:1070","TAB5860:1080","TAB5860:1090","TAB5870:1100","TAB5871:1110","TAB5871:1120","TAB5871:1130","TAB5871:1150","TAB5871:1160","TAB5871:1170","TAB5871:1171","TAB5873:1180","TAB5873:1190","TAB5874:1200","TAB5877:1230"]}];
+const average=v=>v.reduce((s,x)=>s+x,0)/v.length;
+function buildThemeModel(data,mode){
+ const map=new Map(THEME_GROUPS.flatMap((t,i)=>t.questions.map(id=>[id,i])));
+ const unmapped=data.features.filter(f=>!map.has(f.id));if(unmapped.length)throw Error('Temaklassificering saknas för '+[...new Set(unmapped.map(f=>f.id))].join(', '));
+ const byYear=data.years.map(y=>THEME_GROUPS.map((t,j)=>data.features.flatMap((f,i)=>f.year===y&&map.get(f.id)===j?[i]:[])));
+ const rows=data.eligible.flatMap(row=>{
+  const rawYears=byYear.map(groups=>groups.map(indices=>{
+   const values=indices.map(i=>row.v[i]).filter(finite);
+   return indices.length&&values.length>=Math.ceil(indices.length*data.coverage/100-1e-9)?average(values):null;
+  }));
+  if(rawYears.some(v=>!v.every(Number.isFinite)))return [];
+  const years=rawYears.map(v=>mode==='relative'?v.map(x=>x-average(v)):v.slice());
+  return [{id:row.id,rawYears,years,raw:THEME_GROUPS.map((_,j)=>average(rawYears.map(v=>v[j]))),profile:THEME_GROUPS.map((_,j)=>average(years.map(v=>v[j]))),v:years.flat()}];
+ });
+ const n=rows.length,D=Array.from({length:n},()=>new Float64Array(n));
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)D[i][j]=D[j][i]=Math.sqrt(average(rows[i].v.map((v,k)=>(v-rows[j].v[k])**2)));
+ const cuts=n>=3?hierarchy(D):{},quality={};for(const [k,g] of Object.entries(cuts))if(+k<n)quality[k]=silhouette(D,g);
+ const best=Object.keys(quality).sort((a,b)=>quality[b]-quality[a]||+a-+b)[0]||null;
+ return {rows,D,cuts,quality,best,byYear,mode};
+}
+function themePosition(profile,mode){
+ const weights=profile.map(v=>mode==='relative'?Math.max(0,v):Math.max(0,v)),total=weights.reduce((a,b)=>a+b,0);
+ if(total<=1e-10)return {x:0,y:0};
+ return weights.reduce((p,w,i)=>{const a=-Math.PI/2+2*Math.PI*i/weights.length;return {x:p.x+w/total*Math.cos(a),y:p.y+w/total*Math.sin(a)}},{x:0,y:0});
+}
+
 function classicalMDS(D){
  const n=D.length;if(!n)return {points:[],stress:null,positiveShare:null,negativeShare:null};
  if(n===1)return {points:[{x:0,y:0}],stress:null,positiveShare:null,negativeShare:null};
