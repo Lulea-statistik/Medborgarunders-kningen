@@ -128,6 +128,53 @@ function normalizeThemeWeights(values){
  return sum>0?v.map(x=>x/sum):v.map(()=>1/v.length);
 }
 function priorityWeights(){return THEME_GROUPS.map(t=>PRIORITY_WEIGHTS[t.id])}
+// V3 calibration: exclude all three outcomes from all predictors, and exclude
+// ambiguous polarity items as in the annual report. No missing-value imputation.
+const EMPIRICAL_TARGETS=['TAB5878:1240','TAB5870:1100','TAB5875:1210'];
+const empiricalExcluded=id=>EMPIRICAL_TARGETS.includes(id)||id.startsWith('TAB5864:')||id.startsWith('TAB5872:')||['TAB5871:1170','TAB5871:1171'].includes(id);
+function empiricalPanel(data){
+ const years=data.years,lookup=new Map(data.features.map((f,i)=>[f.year+'|'+f.id,i]));
+ const common=THEME_GROUPS.map(t=>t.questions.filter(id=>!empiricalExcluded(id)&&years.every(y=>lookup.has(y+'|'+id))));
+ const rows=data.eligible.flatMap(row=>{
+  const matched=common.map(ids=>ids.filter(id=>years.every(y=>finite(row.v[lookup.get(y+'|'+id)]))));
+  if(matched.some((ids,i)=>!common[i].length||ids.length<Math.ceil(.9*common[i].length-1e-9)))return [];
+  if(!years.every(y=>EMPIRICAL_TARGETS.every(id=>finite(row.v[lookup.get(y+'|'+id)]))))return [];
+  return years.map(y=>({id:row.id,year:y,x:matched.map(ids=>average(ids.map(id=>row.v[lookup.get(y+'|'+id)]))),y:EMPIRICAL_TARGETS.map(id=>row.v[lookup.get(y+'|'+id)])}));
+ });
+ return {years,rows,common:common.map(v=>v.length),municipalities:new Set(rows.map(r=>r.id)).size};
+}
+function empiricalFit(rows,lambda=.1){
+ const n=THEME_GROUPS.length,stats=(key,i)=>{const a=rows.map(r=>r[key][i]),mean=average(a);return {mean,sd:Math.sqrt(average(a.map(v=>(v-mean)**2)))}};
+ const xs=Array.from({length:n},(_,i)=>stats('x',i)),ys=EMPIRICAL_TARGETS.map((_,i)=>stats('y',i));
+ if(rows.length<20||xs.some(v=>!Number.isFinite(v.sd)||v.sd<=1e-10)||ys.some(v=>!Number.isFinite(v.sd)||v.sd<=1e-10))return null;
+ const x=r=>r.x.map((v,i)=>(v-xs[i].mean)/xs[i].sd),y=r=>average(r.y.map((v,i)=>(v-ys[i].mean)/ys[i].sd)),X=rows.map(x),Y=rows.map(y);
+ const gram=xs.map((_,i)=>xs.map((_,j)=>average(X.map(r=>r[i]*r[j])))),cov=xs.map((_,i)=>average(X.map((r,j)=>r[i]*Y[j]))),beta=Array(n).fill(0);
+ let converged=false;
+ for(let sweep=0;sweep<2000;sweep++){let change=0;for(let i=0;i<n;i++){const old=beta[i],other=gram[i].reduce((s,v,j)=>s+(j===i?0:v*beta[j]),0);beta[i]=Math.max(0,(cov[i]-other)/(gram[i][i]+lambda));change=Math.max(change,Math.abs(old-beta[i]))}if(change<1e-10){converged=true;break}}
+ if(!converged||beta.reduce((a,b)=>a+b,0)<=1e-10)return null;
+ // Convert standardized slopes to contributions per percentage point before
+ // normalizing, so weights are applicable to the existing percentage-point forces.
+ const weights=normalizeThemeWeights(beta.map((v,i)=>v/xs[i].sd));
+ const predict=r=>x(r).reduce((s,v,i)=>s+v*beta[i],0);
+ const baseline=w=>{const values=rows.map(r=>r.x.reduce((s,v,i)=>s+v*w[i],0)),mean=average(values),varx=average(values.map(v=>(v-mean)**2)),slope=varx>1e-12?Math.max(0,average(values.map((v,i)=>(v-mean)*Y[i]))/varx):0;return r=>slope*(r.x.reduce((s,v,i)=>s+v*w[i],0)-mean)};
+ return {weights,beta,xs,ys,predict,y,V1:baseline(Array(n).fill(1/n)),V2:baseline(normalizeThemeWeights(priorityWeights()))};
+}
+function empiricalValidation(panel){
+ const ids=[...new Set(panel.rows.map(r=>r.id))].sort(),years=panel.years;
+ if(ids.length<20||years.length<3)return null;
+ const fit=empiricalFit(panel.rows);if(!fit)return null;
+ const evaluate=(train,test,label)=>{const model=empiricalFit(train);if(!model||!test.length)return null;const den=test.reduce((s,r)=>s+model.y(r)**2,0),metrics={};
+  for(const key of ['V1','V2','V3']){const pred=key==='V3'?model.predict:model[key],sse=test.reduce((s,r)=>s+(model.y(r)-pred(r))**2,0);metrics[key]={sse,den,rmse:Math.sqrt(sse/test.length),r2:den>1e-12?1-sse/den:null}}
+  return {label,n:test.length,weights:model.weights,metrics};
+ };
+ const yearFolds=years.map(y=>evaluate(panel.rows.filter(r=>r.year!==y),panel.rows.filter(r=>r.year===y),y));
+ const groups=new Map(ids.map((id,i)=>[id,i%5]));
+ const municipalityFolds=Array.from({length:5},(_,i)=>evaluate(panel.rows.filter(r=>groups.get(r.id)!==i),panel.rows.filter(r=>groups.get(r.id)===i),String(i+1)));
+ if([...yearFolds,...municipalityFolds].some(x=>!x))return null;
+ const aggregate=folds=>Object.fromEntries(['V1','V2','V3'].map(k=>{const n=folds.reduce((s,f)=>s+f.n,0),sse=folds.reduce((s,f)=>s+f.metrics[k].sse,0),den=folds.reduce((s,f)=>s+f.metrics[k].den,0);return [k,{rmse:Math.sqrt(sse/n),r2:den>1e-12?1-sse/den:null}]}));
+ const annual=years.map(year=>{const rows=panel.rows.filter(r=>r.year===year);return {year,r:THEME_GROUPS.map((_,i)=>EMPIRICAL_TARGETS.map((_,j)=>themePearson(rows.map(r=>r.x[i]),rows.map(r=>r.y[j]))))}});
+ return {weights:fit.weights,beta:fit.beta,yearFolds,municipalityFolds,annual,metrics:{year:aggregate(yearFolds),municipality:aggregate(municipalityFolds)},panel};
+}
 function legacyWeights(profile,importance){
  return normalizeLegacy(profile.map((v,i)=>Math.max(0,v)*(importance?.[i]??1)));
 }
