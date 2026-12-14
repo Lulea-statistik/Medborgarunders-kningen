@@ -10,6 +10,10 @@ on:
         description: Re-download all historical survey and population data
         type: boolean
         default: false
+  # Test the live SCB refresh on this workflow's PRs without archiving or deploying.
+  pull_request:
+    paths:
+      - '.github/workflows/refresh-scb.yml'
   push:
     branches: [main]
     paths:
@@ -27,7 +31,7 @@ permissions:
   id-token: write
   actions: read
 concurrency:
-  group: citizen-survey-pages
+  group: ${{ github.event_name == 'pull_request' && format('survey-refresh-preview-{0}', github.ref) || 'citizen-survey-pages' }}
   cancel-in-progress: false
 jobs:
   refresh:
@@ -68,7 +72,7 @@ jobs:
           tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
           cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: |
-          if [[ "${{ inputs.rebuild }}" == true || "${{ github.event_name }}" == push ]]; then
+          if [[ "${{ inputs.rebuild }}" == true ]]; then
             [[ "$FULL_REFRESH" != 1 ]]
             export OFFLINE_DATA=1
           elif [[ "$FULL_REFRESH" == 1 ]]; then
@@ -93,18 +97,21 @@ jobs:
         with:
           name: refresh-audit
           path: audit/
-      - run: bash scripts/archive_data.sh
-      - run: |
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: bash scripts/archive_data.sh
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
           mkdir -p public
           cp *.html shared-ui.css shared-ui.js public/
           cp -r site-data public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: public
   deploy:
     needs: refresh
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
