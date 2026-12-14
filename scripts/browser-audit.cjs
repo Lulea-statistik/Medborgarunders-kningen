@@ -465,7 +465,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
 
 
    }
-   const expectedNav=[...pages,'report.html','similarity.html'].sort();
+   const expectedNav=[...pages,'report.html','similarity.html','time.html'].sort();
    const actualNav=await page.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort());
    assert.deepEqual(actualNav,expectedNav,'Main navigation must contain every analysis page and the annual report exactly once');
    const year=page.locator('#year');
@@ -760,6 +760,52 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
 
 
  {
+ // Time differences use question-specific observed endpoints or strict municipal participation years.
+ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))errors.push(r.url())});
+ const timeCode=fs.readFileSync('time.html','utf8'),timeCore=new Function('const finite=Number.isFinite;'+timeCode.slice(timeCode.indexOf('function interval(a,b)'),timeCode.indexOf('const names={above:'))+';return {compare}')();
+ const fixture=[{year:'2021',v:20,u:2},{year:'2022',v:null,u:null},{year:'2023',v:40,u:3},{year:'2024',v:null,u:null},{year:'2025',v:55,u:2}];
+ const question=timeCore.compare(fixture,['2021','2023','2024','2025'],'question',false),strict=timeCore.compare(fixture,['2021','2023','2024','2025'],'municipality',false);
+ assert.equal(question.long,35);assert.equal(question.previous,15);assert.equal(question.calendarDiff,null);assert.equal(question.intervals.long,'above');assert.equal(strict.previous,null);assert.equal(timeCore.compare(fixture,['2021','2025'],'question',true).long,null);
+ await page.goto('http://127.0.0.1:8000/time.html');
+ await page.waitForFunction(()=>document.querySelectorAll('#rows tr').length>0&&document.querySelector('#status').textContent.includes('jämförbara frågor'),{},{timeout:180000});
+ assert.equal(await page.locator('#year').inputValue(),defaultYear);assert.equal(await page.locator('#region').inputValue(),'2580');
+ assert.deepEqual(await page.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html','time.html'].sort());
+ assert.equal(await page.locator('header nav a[aria-current="page"]').getAttribute('href'),'time.html');
+ const verify=async(region,end,mode)=>{
+  const years=catalog.years.filter(y=>y<=end).sort(),bundles=Object.fromEntries(years.map(y=>[y,JSON.parse(fs.readFileSync('site-data/regions/'+region+'/'+y+'.json','utf8'))]));
+  const series=Object.fromEntries(Object.entries(catalog.questions).map(([id,q])=>[id,years.map(y=>{const c=bundles[y][q.files[y]],i=c?.backgrounds?.indexOf('000')??-1,row=c?.regions?.[region];return {year:y,v:i<0?null:row?.result?.[i]??null,u:i<0?null:row?.uncertainty?.[i]??null}})]));
+  const participation=years.filter((y,i)=>Object.values(series).some(s=>Number.isFinite(s[i].v)));
+  const expected={};
+  for(const [id,rs] of Object.entries(series)){
+   const obs=rs.filter(r=>Number.isFinite(r.v)),lookup=y=>rs.find(r=>r.year===y),first=mode==='municipality'?lookup(participation[0]):obs[0],last=mode==='municipality'?lookup(participation.at(-1)):obs.at(-1),prev=mode==='municipality'?lookup(participation.at(-2)):obs.at(-2),calendar=last?lookup(String(Number(last.year)-1)):null,excluded=/korruption/i.test(catalog.questions[id].label);
+   const d=(a,b)=>!excluded&&a&&b&&a.year!==b.year&&Number.isFinite(a.v)&&Number.isFinite(b.v)?b.v-a.v:null;
+   expected[id]={first:first?.year||'',last:last?.year||'',previous:prev?.year||'',long:d(first,last),prevDelta:d(prev,last),calendar:d(calendar,last)};
+  }
+  const actual=await page.locator('#rows tr').evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.question,{first:e.dataset.first,last:e.dataset.last,previous:e.dataset.previous,long:e.dataset.long===''?null:Number(e.dataset.long),prevDelta:e.dataset.prevDelta===''?null:Number(e.dataset.prevDelta),calendar:e.dataset.calendar===''?null:Number(e.dataset.calendar)}])));
+  assert.deepEqual(actual,expected);
+  const cards=await page.locator('#timeCards strong').allTextContents();assert.deepEqual(cards.slice(0,3),[participation[0]||'–',participation.at(-1)||'–',String(participation.length)]);
+  const key=await page.locator('#question').inputValue(),hist=await page.locator('#historyRows tr').evaluateAll(es=>es.map(e=>({year:e.dataset.year,v:e.dataset.value===''?null:Number(e.dataset.value)})));
+  assert.deepEqual(hist,series[key].map(r=>({year:r.year,v:r.v})));
+  return {expected,years,participation};
+ };
+ await verify('2580',defaultYear,'question');
+ const latest=catalog.years.at(-1);await page.locator('#year').selectOption(latest);await page.waitForFunction(y=>new URLSearchParams(location.search).get('year')===y,latest);
+ await verify('2580',latest,'question');
+ await page.locator('#periodMode').selectOption('municipality');await page.waitForFunction(()=>new URLSearchParams(location.search).get('periodMode')==='municipality');
+ await verify('2580',latest,'municipality');
+ await page.locator('#region').selectOption('2582');await page.waitForFunction(()=>new URLSearchParams(location.search).get('region')==='2582');
+ await verify('2582',latest,'municipality');
+ await page.locator('#periodMode').selectOption('question');await page.waitForFunction(()=>new URLSearchParams(location.search).get('periodMode')==='question');
+ await verify('2582',latest,'question');
+ await page.locator('#difference').selectOption('previous');await page.waitForFunction(()=>new URLSearchParams(location.search).get('difference')==='previous');
+ const sorted=await page.locator('#rows tr').evaluateAll(es=>es.map(e=>e.dataset.prevDelta===''?null:Number(e.dataset.prevDelta)));assert(sorted.every((v,i)=>!i||v===null||sorted[i-1]!==null&&Math.abs(sorted[i-1])>=Math.abs(v)-1e-10));
+ await page.locator('#difference').selectOption('calendar');await page.waitForFunction(()=>new URLSearchParams(location.search).get('difference')==='calendar');
+ const first=page.locator('#rows .history-icon').first();await first.click();assert(await page.locator('#historyDialog').isVisible());assert.equal(await page.locator('#popupRows tr').count(),catalog.years.length);await page.locator('#popupClose').click();
+ assert.deepEqual(errors,[]);await page.screenshot({path:'audit/screenshots/time.html.png',fullPage:true});await page.close();
+ report.push({page:'time.html',status:'pass'});console.log('Tidsskillnader: frågespecifika och gemensamma deltagandeår samt föregående kalenderår verifierade');
+ }
+ {
  // Municipal similarity is a distinct page with period and clustering controls.
  const sim=await browser.newPage({viewport:{width:1440,height:1000}}),simErrors=[];
  sim.on('pageerror',e=>simErrors.push(e.message));
@@ -921,7 +967,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const fixtureAngles=core.anglesForOrder([0,5,8,2,6,9,1,7,3,4]),fixtureR=fixtureAngles.map(a=>fixtureAngles.map(b=>Math.cos(a-b)));
  assert(core.anchorError(core.optimizeAnchorOrder(fixtureR),fixtureR)<1e-10);
  assert.equal(core.optimizeAnchorOrder([[1,null],[null,1]]),null);
- assert.deepEqual(await sim.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
+ assert.deepEqual(await sim.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html','time.html'].sort());
  assert.equal(await sim.locator('header nav a[aria-current="page"]').getAttribute('href'),'similarity.html');
  const annualEligible=await verifySim([latest],90);
  await sim.locator('#period').selectOption('pooled');assert(await sim.locator('#year').isDisabled());
@@ -1279,7 +1325,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await annual.goto('http://127.0.0.1:8000/report.html?from=2021&year=2099');
  await annual.waitForFunction(()=>document.querySelectorAll('#cards .tile').length===7&&document.querySelectorAll('#peers .peer-row').length>1,{},{timeout:180000});
  assert.equal(await annual.locator('#region').inputValue(),'2580');
- assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
+ assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html','time.html'].sort());
  assert.equal(await annual.locator('header nav a[aria-current="page"]').getAttribute('href'),'report.html');
  const calendarYear=Number(new Intl.DateTimeFormat('sv-SE',{year:'numeric',timeZone:'Europe/Stockholm'}).format(new Date()));
  const reportYears=catalog.years.map(String).filter(y=>Number(y)<=calendarYear).sort((a,b)=>Number(a)-Number(b));
