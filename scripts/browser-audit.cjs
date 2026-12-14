@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -889,6 +889,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  }
  await sim.goto('http://127.0.0.1:8000/similarity.html?year='+latest);
  const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');
+ await sim.waitForFunction(()=>document.querySelector('#anchorQuality').children.length===4,{},{timeout:180000});
+ assert.equal(await sim.locator('#anchorLayout').inputValue(),'P3');
+ // Previous position fixtures intentionally exercise the historical geometry.
+ await sim.locator('#anchorLayout').selectOption('P1');
+ const fixtureAngles=core.anglesForOrder([0,5,8,2,6,9,1,7,3,4]),fixtureR=fixtureAngles.map(a=>fixtureAngles.map(b=>Math.cos(a-b)));
+ assert(core.anchorError(core.optimizeAnchorOrder(fixtureR),fixtureR)<1e-10);
+ assert.equal(core.optimizeAnchorOrder([[1,null],[null,1]]),null);
  assert.deepEqual(await sim.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
  assert.equal(await sim.locator('header nav a[aria-current="page"]').getAttribute('href'),'similarity.html');
  const annualEligible=await verifySim([latest],90);
@@ -979,6 +986,55 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const pearson=(a,b)=>{if(a.length<20)return null;const n=a.length,sx=a.reduce((s,v)=>s+v,0),sy=b.reduce((s,v)=>s+v,0),xx=a.reduce((s,v)=>s+v*v,0)-sx*sx/n,yy=b.reduce((s,v)=>s+v*v,0)-sy*sy/n,xy=a.reduce((s,v,i)=>s+v*b[i],0)-sx*sy/n;return xx>1e-10&&yy>1e-10?xy/Math.sqrt(xx*yy):null};
  const calc=(source,years)=>years.map((year,y)=>{const o={year};for(const mode of ['absolute','relative']){const cols=tt.map((_,i)=>Object.values(source).map(r=>r.raw[y][i]-(mode==='relative'?r.levels[y]:0)));o[mode]=cols.map(a=>cols.map(b=>pearson(a,b)))}return o});
  const expectedCorr=calc(fixed,ty);
+ // Independent reference, anchor geometry, exact optimization, and projection checks.
+ if(fixedIds.length>=20&&expectedCorr.every(y=>['absolute','relative'].every(mode=>y[mode].every(row=>row.every(Number.isFinite))))){
+  const n=tt.length,mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
+  const R=Object.fromEntries(['absolute','relative'].map(mode=>[mode,tt.map((_,i)=>tt.map((_,j)=>mean(expectedCorr.map(y=>y[mode][i][j]))))]));
+  const error=(angles,mat)=>{let sum=0,count=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){sum+=(Math.cos(angles[i]-angles[j])-mat[i][j])**2;count++}return Math.sqrt(sum/count)};
+  // Exhaustive search, independent of production branch-and-bound: fix rotation,
+  // skip reflected duplicates, evaluate all 181440 distinct orders.
+  const brute=mat=>{const ord=[0],used=new Set(ord),cost=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>Array.from({length:n},(_,d)=>(Math.cos(2*Math.PI*d/n)-mat[i][j])**2)));let best=Infinity;
+   function visit(){if(ord.length===n){if(ord[1]>ord[n-1])return;let s=0;for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)s+=cost[ord[p]][ord[q]][q-p];best=Math.min(best,s);return}
+    for(let i=1;i<n;i++)if(!used.has(i)){used.add(i);ord.push(i);visit();ord.pop();used.delete(i)}}
+   visit();return Math.sqrt(best/(n*(n-1)/2))};
+  const opt={P3:brute(R.absolute),P4:brute(R.relative)},selected=fixedIds.includes('2580')?'2580':fixedIds[0],si=fixedIds.indexOf(selected);
+  await sim.locator('#region').selectOption(selected);await sim.locator('#themeAttraction').selectOption('median');
+  await sim.locator('#trajectoryReference').selectOption('annual');
+  const getAngles=async id=>{const a=await sim.locator('#'+id+' circle[data-theme]').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,x:Number(e.getAttribute('cx')),y:Number(e.getAttribute('cy'))})));assert.equal(a.length,n);return tt.map(t=>{const p=a.find(z=>z.id===t.id);assert(p);assert(Math.abs(Math.hypot(p.x-450,p.y-302)-205)<1e-8);return Math.atan2(p.y-302,p.x-450)})};
+  const snapshot=()=>sim.locator('#themePlot .theme-point').evaluateAll(es=>es.map(e=>({id:e.dataset.region,g:e.dataset.cluster})).sort((a,b)=>a.id.localeCompare(b.id)));
+  const baseline=await snapshot(),report=[];
+  for(const id of ['P1','P2','P3','P4']){
+   await sim.locator('#anchorLayout').selectOption(id);
+   await sim.waitForFunction(id=>!document.querySelector('#trajectoryContent').hidden&&document.querySelector('#trajectoryPlot').dataset.layout===id,id,{timeout:180000});
+   const a=await getAngles('themePlot'),b=await getAngles('trajectoryPlot');
+   assert(a.every((v,i)=>Math.abs(Math.cos(v)-Math.cos(b[i]))<1e-10&&Math.abs(Math.sin(v)-Math.sin(b[i]))<1e-10));
+   assert.equal(new Set(a.map(v=>Math.round((v+Math.PI/2)*n/(2*Math.PI)+n)%n)).size,n);
+   assert.deepEqual(await snapshot(),baseline);
+   const abs=error(a,R.absolute),rel=error(a,R.relative);
+   for(const [mode,e] of [['absolute',abs],['relative',rel]])assert(Math.abs(Number(await sim.locator('#anchorQuality tr[data-layout="'+id+'"] [data-mode="'+mode+'"]').getAttribute('data-value'))-e)<1e-8);
+   if(id==='P3')assert(Math.abs(abs-opt.P3)<1e-8);if(id==='P4')assert(Math.abs(rel-opt.P4)<1e-8);
+   const forces=independentForces(fixedIds.map(id=>fixed[id].raw),'median');
+   const expected=forces.dev[si].map(v=>({x:v.reduce((s,w,i)=>s+w*Math.cos(a[i]),0)/forces.den,y:v.reduce((s,w,i)=>s+w*Math.sin(a[i]),0)/forces.den}));
+   const actual=await sim.locator('#trajectoryPlot .trajectory-point[data-region="'+selected+'"]').evaluateAll(es=>es.map(e=>({x:Number(e.dataset.x),y:Number(e.dataset.y)})));
+   assert.equal(actual.length,ty.length);actual.forEach((v,i)=>assert(Math.abs(v.x-expected[i].x)<1e-8&&Math.abs(v.y-expected[i].y)<1e-8));
+   const net=Math.hypot(actual.at(-1).x-actual[0].x,actual.at(-1).y-actual[0].y),con=await sim.locator('#trajectoryChanges tr').evaluateAll(es=>es.map(e=>e.dataset.contribution===''?null:Number(e.dataset.contribution)));
+   if(net>1e-10)assert(Math.abs(con.reduce((s,v)=>s+v,0)-net)<1e-8);
+   const rows=await sim.locator('#anchorPairs tr').count();assert.equal(rows,45);
+   const forceRows=await sim.locator('#themeForceProfile .force-row').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,w:Number(e.dataset.weight)})));
+   const point=await sim.locator('#themePlot .theme-point[data-region="'+selected+'"]').evaluate(e=>({x:Number(e.dataset.x),y:Number(e.dataset.y)}));
+   assert.equal(forceRows.length,n);let x=0,y=0;for(const z of forceRows){const i=tt.findIndex(t=>t.id===z.id);x+=z.w*Math.cos(a[i]);y+=z.w*Math.sin(a[i])}assert(Math.abs(x-point.x)<1e-8&&Math.abs(y-point.y)<1e-8);
+   report.push({id,absolute:abs,relative:rel,order:tt.map((t,i)=>({id:t.id,slot:Math.round((a[i]+Math.PI/2)*n/(2*Math.PI)+n)%n})).sort((a,b)=>a.slot-b.slot).map(t=>t.id)});
+  }
+  await sim.locator('#anchorLayout').selectOption('P3');
+  const stable=await getAngles('themePlot');
+  await sim.locator('#period').selectOption('pooled');await sim.waitForFunction(()=>document.querySelector('#status').textContent.includes('2021,')&&document.querySelector('#themePlot').dataset.layout==='P3'&&document.querySelector('#themePlot .theme-point'),{},{timeout:180000});
+  assert.deepEqual(await getAngles('themePlot'),stable);
+  await sim.locator('#coverage').selectOption('100');await sim.waitForFunction(()=>document.querySelector('#themeStatus').textContent.includes('100 %')&&document.querySelector('#themePlot .theme-point'),{},{timeout:180000});
+  assert.deepEqual(await getAngles('themePlot'),stable);
+  await sim.locator('#coverage').selectOption('90');await sim.waitForFunction(()=>document.querySelector('#themeStatus').textContent.includes('90 %')&&document.querySelector('#themePlot .theme-point'),{},{timeout:180000});
+  await sim.locator('#period').selectOption('annual');await sim.waitForFunction(()=>!document.querySelector('#year').disabled&&document.querySelector('#status').textContent.includes('uppfyller täckningskravet')&&!document.querySelector('#status').textContent.includes('2021,'),{},{timeout:180000});
+  console.log('Temaplacering P1–P4: '+JSON.stringify({n:fixedIds.length,years:ty,models:report}));
+ }
  await sim.locator('#themeCorrStart').click();
  await sim.waitForFunction(()=>!document.querySelector('#themeCorrContent').hidden&&document.querySelector('#themeCorrStatus').textContent.includes('fasta kommuner'),{},{timeout:180000});
  assert.match(await sim.locator('#themeCorrStatus').textContent(),new RegExp(fixedIds.length+' fasta kommuner'));
