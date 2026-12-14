@@ -434,7 +434,7 @@ async function render(){
 function run(){render().catch(e=>{$('status').textContent=e.message;$('scatter').replaceChildren();for(const id of ['annual','peer','population','trend'])$(id+'Status').textContent='Data kunde inte laddas: '+e.message})}
 (async()=>{cat=await load('catalog.json');populationData=await load('population.json');if(!skr||Object.keys(skr.municipalities).length!==290)throw Error('SKR:s kommungrupper saknas eller är ofullständiga');const p=new URLSearchParams(location.search);
  opts('region',Object.fromEntries(Object.keys(skr.municipalities).map(r=>[r,cat.regions[r]||r])),p.get('region')||'2580');
- opts('year',{'all':'Samtliga år',...Object.fromEntries(cat.years.map(y=>[y,y]))},p.get('year')||(cat.years.includes('2025')?'2025':cat.years.at(-1)));
+ opts('year',{'all':'Samtliga år',...Object.fromEntries(cat.years.map(y=>[y,y]))},p.get('year')||(cat.years.at(-1)));
  opts('theme',cat.tables,p.get('theme')||'TAB4470');questions(p.get('question'));
  if(['mean','median'].includes(p.get('reference')))$('reference').value=p.get('reference');if(['auto','fixed'].includes(p.get('axisScale')))$('axisScale').value=p.get('axisScale');
  for(const [g,label] of Object.entries(skr.groups)){const b=document.createElement('button');b.type='button';b.dataset.group=g;b.setAttribute('aria-pressed','true');const sw=document.createElement('i');sw.style.background=colors[g];b.append(sw,g+' '+label);b.onclick=()=>{hidden.has(g)?hidden.delete(g):hidden.add(g);plot()};$('legend').append(b)}
