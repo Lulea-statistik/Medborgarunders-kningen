@@ -79,6 +79,14 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
    if(heading){if(!heading.hasAttribute('tabindex'))heading.tabIndex=-1;heading.focus({preventScroll:true})}
    window.scrollTo({top:0,left:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   });
+  if(page==='report.html'){
+   const links=[...document.querySelectorAll('.toc a[href^="#"]')],i=links.findIndex(a=>a.hash==='#'+section.id);
+   if(i>=0)for(const [offset,icon,label] of [[-1,'‹','Föregående avsnitt'],[1,'›','Nästa avsnitt']]){
+    const target=links[i+offset],button=document.createElement('button');button.type='button';button.className=offset<0?'panel-prev':'panel-next';button.textContent=icon;button.style.cssText='font-size:20px;line-height:1;padding:5px 10px';button.disabled=!target;button.title=target?label+': '+target.textContent.trim():label;button.setAttribute('aria-label',button.title);
+    button.addEventListener('click',async()=>{if(!target)return;if(section.classList.contains('panel-focus-fallback')){exitFallback();sync()}if(document.fullscreenElement){try{await document.exitFullscreen()}catch{return}}target.click();const destination=document.getElementById(target.hash.slice(1));destination?.querySelector(':scope > h2')?.scrollIntoView({block:'start'});});controls.append(button);
+   }
+  }
+  if(page==='index.html'&&section.id==='results'){const button=document.getElementById('export');if(button)controls.append(button)}
   controls.append(top,focus,collapse);heading.append(controls);section.append(body);section.classList.add('managed-panel');
   let collapsed=false;try{collapsed=localStorage.getItem(key)==='1'}catch{}
   function apply(){body.hidden=collapsed;section.classList.toggle('is-collapsed',collapsed);collapse.textContent=collapsed?'+':'−';collapse.setAttribute('aria-expanded',String(!collapsed));collapse.setAttribute('aria-label',(collapsed?'Visa ':'Minimera ')+title)}
