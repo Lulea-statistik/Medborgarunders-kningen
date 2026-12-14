@@ -791,8 +791,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   const selected=expected[key],rs=series[key],ref=rs.find(r=>r.year===selected.last),excluded=/korruption/i.test(catalog.questions[key].label);
   const classification=r=>{if(excluded||!r||!ref||r.year===ref.year||![r.v,r.u,ref.v,ref.u].every(Number.isFinite))return 'missing';return r.v-r.u>ref.v+ref.u+1e-9?'above':r.v+r.u<ref.v-ref.u-1e-9?'below':'overlap'};
   assert.deepEqual(points.slice(0,3),[['Senaste år',selected.last],['Första år',selected.first],['Föregående deltagandeår',selected.previous]].map(([role,year],i)=>{const r=rs.find(x=>x.year===year);return {role,year,c:i===0?'reference':classification(r),v:r?.v??null}}));
-  assert.equal(await page.locator('#intervalSection h2').textContent(),'Resultat och 95-procentiga konfidensintervall');
-  assert.equal(await page.locator('#focus').count(),1);assert.equal(await page.locator('#historyFocus').count(),1);
+  assert.equal(await page.locator('#intervalSection h2').evaluate(h=>{const copy=h.cloneNode(true);copy.querySelectorAll('.panel-controls').forEach(n=>n.remove());return copy.textContent.trim()}),'Resultat och 95-procentiga konfidensintervall');
+  for(const section of ['detail','intervalSection','historySection'])assert(await page.locator('#'+section+' h2 .panel-focus').isVisible());
 
   return {expected,years,participation};
  };
