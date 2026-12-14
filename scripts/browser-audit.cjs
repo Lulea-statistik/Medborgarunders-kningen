@@ -765,7 +765,10 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts,priorityWeights,normalizeThemeWeights}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts,priorityWeights,normalizeThemeWeights,empiricalPanel,empiricalFit,empiricalValidation,EMPIRICAL_TARGETS,empiricalExcluded}')();
+ const empiricalFixture=[];for(let i=0;i<50;i++)for(let y=0;y<6;y++){const x=Array.from({length:10},(_,j)=>50+15*Math.sin((i+1)*(j+1)*1.231+y*.31+j)),v=20+.8*x[0]+.15*x[1]-.1*x[2];empiricalFixture.push({id:String(i),year:String(2021+y),x,y:[v,v*.9+4,v*.8+10]})}
+ const empiricalSynthetic=core.empiricalValidation({rows:empiricalFixture,years:Array.from({length:6},(_,i)=>String(2021+i)),municipalities:50,common:Array(10).fill(5)});
+ assert(empiricalSynthetic&&empiricalSynthetic.weights[0]>.7&&empiricalSynthetic.weights[2]===0);assert(Math.abs(empiricalSynthetic.weights.reduce((a,b)=>a+b,0)-1)<1e-10);for(const m of Object.values(empiricalSynthetic.metrics))assert(m.V3.rmse<m.V1.rmse&&m.V3.rmse<m.V2.rmse);
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -1011,6 +1014,31 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  const pearson=(a,b)=>{if(a.length<20)return null;const n=a.length,sx=a.reduce((s,v)=>s+v,0),sy=b.reduce((s,v)=>s+v,0),xx=a.reduce((s,v)=>s+v*v,0)-sx*sx/n,yy=b.reduce((s,v)=>s+v*v,0)-sy*sy/n,xy=a.reduce((s,v,i)=>s+v*b[i],0)-sx*sy/n;return xx>1e-10&&yy>1e-10?xy/Math.sqrt(xx*yy):null};
  const calc=(source,years)=>years.map((year,y)=>{const o={year};for(const mode of ['absolute','relative']){const cols=tt.map((_,i)=>Object.values(source).map(r=>r.raw[y][i]-(mode==='relative'?r.levels[y]:0)));o[mode]=cols.map(a=>cols.map(b=>pearson(a,b)))}return o});
  const expectedCorr=calc(fixed,ty);
+ // Independent reconstruction from the direct SCB cube values, rather than the
+ // site's theme summary or fitted model. The same question IDs are used in each
+ // municipality over all years; the three targets never enter the predictors.
+ const targets=['TAB5878:1240','TAB5870:1100','TAB5875:1210'];
+ const excluded=id=>targets.includes(id)||id.startsWith('TAB5864:')||id.startsWith('TAB5872:')||['TAB5871:1170','TAB5871:1171'].includes(id);
+ const ec=tt.map(t=>t.questions.filter(id=>!excluded(id)&&ty.every(y=>direct[y][id]&&Object.keys(direct[y][id]).length)));
+ const empiricalRows=[];
+ for(const id of pooledEligible){const matched=ec.map(ids=>ids.filter(q=>ty.every(y=>Number.isFinite(direct[y][q]?.[id]))));if(matched.some((m,i)=>!ec[i].length||m.length<Math.ceil(.9*ec[i].length-1e-9)))continue;if(!ty.every(y=>targets.every(q=>Number.isFinite(direct[y][q]?.[id]))))continue;
+ for(const year of ty)empiricalRows.push({id,year,x:matched.map(ids=>ids.reduce((sum,q)=>sum+direct[year][q][id],0)/ids.length),y:targets.map(q=>direct[year][q][id])});}
+ const ep={years:ty,rows:empiricalRows,common:ec.map(ids=>ids.length),municipalities:new Set(empiricalRows.map(r=>r.id)).size};
+ const ev=core.empiricalValidation(ep);
+ assert(ev,'V3 requires sufficient public data');
+ assert.equal(ep.rows.length,ep.municipalities*ty.length);
+ assert(ev.weights.every(w=>Number.isFinite(w)&&w>=0));
+ assert(Math.abs(ev.weights.reduce((a,b)=>a+b,0)-1)<1e-10);
+ assert.equal(await sim.locator('#themeWeightMode option[value="V3"]').isDisabled(),false);
+ const eWeights=await sim.locator('#empiricalWeights tr').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,w:Number(e.dataset.weight)})));
+ assert.equal(eWeights.length,tt.length);for(const e of eWeights)assert(Math.abs(e.w-ev.weights[tt.findIndex(t=>t.id===e.id)])<1e-8);
+ assert.equal(await sim.locator('#empiricalFolds tr').count(),ty.length+5);
+ const eMetrics=await sim.locator('#empiricalMetrics td[data-metric]').evaluateAll(es=>es.map(e=>({model:e.parentElement.dataset.model,mode:e.dataset.mode,key:e.dataset.metric,v:e.dataset.value===''?null:Number(e.dataset.value)})));
+ assert.equal(eMetrics.length,12);for(const e of eMetrics)assert(Math.abs(e.v-ev.metrics[e.mode][e.model][e.key])<1e-8);
+ // Independent KKT check of the nonnegative ridge solution.
+ const fit=core.empiricalFit(ep.rows),X=ep.rows.map(r=>r.x.map((v,i)=>(v-fit.xs[i].mean)/fit.xs[i].sd)),Y=ep.rows.map(r=>fit.y(r));
+ for(let i=0;i<tt.length;i++){const gradient=X.reduce((sum,x,j)=>sum+x[i]*(fit.predict(ep.rows[j])-Y[j]),0)/X.length+.1*fit.beta[i];assert(fit.beta[i]>1e-8?Math.abs(gradient)<1e-7:gradient>=-1e-7);}
+ console.log('Empirisk V3: '+JSON.stringify({municipalities:ep.municipalities,rows:ep.rows.length,years:ty,questions:ep.common,weights:ev.weights,metrics:ev.metrics,folds:ev.yearFolds.map(f=>({year:f.label,metrics:f.metrics,weights:f.weights}))}));
  // Independent reference, anchor geometry, exact optimization, and projection checks.
  if(fixedIds.length>=20&&expectedCorr.every(y=>['absolute','relative'].every(mode=>y[mode].every(row=>row.every(Number.isFinite))))){
   const n=tt.length,mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -1081,6 +1109,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    if(net>1e-10)assert(Math.abs(con.reduce((s,v)=>s+v,0)-net)<1e-8);
   };
   await sim.locator('#themeWeightMode').selectOption('V2');await verifyWeights('V2',priority.map(v=>v/100));
+  await sim.locator('#themeWeightMode').selectOption('V3');await verifyWeights('V3',ev.weights);
   await sim.locator('#themeWeightMode').selectOption('V4');await sim.locator('#weightResetPriority').click();await verifyWeights('V4',priority.map(v=>v/100));
   await sim.locator('#themeWeightSliders input[data-index="0"]').evaluate(e=>{e.value='30';e.dispatchEvent(new Event('input',{bubbles:true}))});
   await verifyWeights('V4',priority.map((v,i)=>(i===0?30:v)/115));
