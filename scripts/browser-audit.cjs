@@ -11,6 +11,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert(catalog.years.includes('2021'));
  assert(catalog.years.length>=5);
  for(const q of Object.values(catalog.questions)) for(const y of catalog.years) assert(q.files[y], 'Missing year: '+q.label+' '+y);
+ const defaultYear=catalog.years.includes('2025')?'2025':catalog.years.at(-1);
  const report=[];
  try{
  for(const name of pages){
@@ -27,6 +28,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       metrics[label]={elapsed_ms:Math.round(performance.now()-start),data_requests:resources.length,encoded_bytes:resources.reduce((a,e)=>a+e.bytes,0),transfer_bytes:resources.reduce((a,e)=>a+e.transfer,0)};
       await page.evaluate(()=>performance.clearResourceTimings());
    }
+   assert.equal(await page.locator(name==='trends.html'?'#to':'#year').inputValue(),defaultYear,name+' default year');
    await snapshot('initial');
    assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'44');
    assert.equal(await page.locator('html').getAttribute('data-panel-controls-version'),'64');
@@ -66,6 +68,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       if(await headers.count())assert.equal(await headers.count(),await table.locator('thead th[data-sort-ready="1"]').count());
    }
    if(name==='skr.html'){
+      await page.locator('#year').selectOption('all');await page.waitForFunction(()=>new URLSearchParams(location.search).get('year')==='all');
       const mapping=await page.evaluate(()=>window.SKR_GROUPS);
       assert.equal(Object.keys(mapping.municipalities).length,290);
       assert.equal(mapping.municipalities['2580'],'B3');
@@ -628,6 +631,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
         for(const region of ['2580','2582'])assert.deepEqual(rows.filter(r=>r.region===region).map(r=>r.pair),expected);
         assert(rows.every(r=>['above','below','overlap','missing'].includes(r.interval)));
       };
+      await verifyTimePairs(trendYears.filter(y=>y<=defaultYear));
+      await page.locator('#to').selectOption(lastTrend);await page.waitForFunction(y=>new URLSearchParams(location.search).get('to')===y,lastTrend);
       await verifyTimePairs(trendYears);
       await page.locator('#from').selectOption(penultimate);
       await page.waitForFunction(y=>new URLSearchParams(location.search).get('from')===y,penultimate);
@@ -904,7 +909,10 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   await verifyTheme(years,coverage,eligible);
   return eligible;
  }
- await sim.goto('http://127.0.0.1:8000/similarity.html?year='+latest);
+ await sim.goto('http://127.0.0.1:8000/similarity.html');
+ await sim.waitForFunction(y=>document.querySelector('#year')?.value===y&&document.querySelector('#status')?.textContent.includes('uppfyller täckningskravet'),defaultYear,{timeout:180000});
+ assert.equal(await sim.locator('#year').inputValue(),defaultYear);assert.equal(await sim.locator('#themeCorrYear').inputValue(),defaultYear);
+ await sim.locator('#year').selectOption(latest);
  const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');assert.equal(await sim.locator('#themeWeightMode').inputValue(),'V1');
  await sim.waitForFunction(()=>document.querySelector('#anchorQuality').children.length===4,{},{timeout:180000});
  assert.equal(await sim.locator('#anchorLayout').inputValue(),'P3');
@@ -1274,7 +1282,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html'].sort());
  assert.equal(await annual.locator('header nav a[aria-current="page"]').getAttribute('href'),'report.html');
  const calendarYear=Number(new Intl.DateTimeFormat('sv-SE',{year:'numeric',timeZone:'Europe/Stockholm'}).format(new Date()));
- const reportYears=catalog.years.map(String).filter(y=>Number(y)<calendarYear).sort((a,b)=>Number(a)-Number(b));
+ const reportYears=catalog.years.map(String).filter(y=>Number(y)<=calendarYear).sort((a,b)=>Number(a)-Number(b));
  const latest=reportYears.at(-1),first=reportYears[0],previous=String(Number(latest)-1);
  const comparisonYears=[previous,latest];
  const summary=JSON.parse(fs.readFileSync('site-data/summary/'+latest+'.json','utf8'));
@@ -1332,37 +1340,10 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  fs.writeFileSync('audit/annual-report-evidence.json',JSON.stringify(evidence,null,2));
  console.log('ANNUAL REPORT EVIDENCE',JSON.stringify(evidence));
 
- // Verify the official current-year supplement against public source values.
- if(catalog.years.map(String).includes('2026')&&Number(latest)<2026){
-   const official=JSON.parse(fs.readFileSync('site-data/summary/2026.json','utf8'));
-   await annual.locator('#early2026').waitFor({state:'visible'});
-   assert.match(await annual.locator('#early2026Source').textContent(),/SCB:s publicerade statistik/);
-   const cards=annual.locator('#early2026Cards .tile');assert.equal(await cards.count(),7);
-   for(let i=0;i<coreKeys.length;i++){
-    const k=coreKeys[i],v=official[k]?.values?.['2580'],u=official[k]?.uncertainty?.['2580'],old=series['2025']?.[k]?.values?.['2580'];
-    assert.equal(await cards.nth(i).locator('.big').textContent(),Number.isFinite(v)?fmtAnnual(v)+' %':'–');
-    assert.equal(await cards.nth(i).locator('p').first().textContent(),'Osäkerhetstal: '+(Number.isFinite(u)?'± '+fmtAnnual(u)+' pe':'–'));
-    const d=Number.isFinite(v)&&Number.isFinite(old)?v-old:null;
-    assert.equal(await cards.nth(i).locator('p').last().textContent(),'2025: '+(Number.isFinite(old)?fmtAnnual(old)+' %':'–')+' · Förändring: '+(Number.isFinite(d)?(d>0?'+':'')+fmtAnnual(d)+' pe':'–'));
-   }
-   console.log('Officiell 2026-komplettering verifierad mot SCB: sju fokusfrågor');
- }
- // Verify the approved aggregate delivery only while official 2026 data are absent.
- if(!catalog.years.map(String).includes('2026')&&Number(latest)<2026){
-   await annual.locator('#early2026').waitFor({state:'visible'});
-   const expected=[[77,4],[92,2.6],[79.1,4],[76.3,3.9],[85.4,3.1],[74.8,5.2],[31.5,5.3]];
-   const cards=annual.locator('#early2026Cards .tile');
-   assert.equal(await cards.count(),7);
-   assert.match(await annual.locator('#early2026Source').textContent(),/levererade resultattabeller/);
-   for(let i=0;i<expected.length;i++){
-     const [v,u]=expected[i],old=series['2025']?.[coreKeys[i]]?.values?.['2580'];
-     assert.equal(await cards.nth(i).locator('.big').textContent(),fmtAnnual(v)+' %');
-     assert.equal(await cards.nth(i).locator('p').first().textContent(),'Osäkerhetstal: ± '+fmtAnnual(u)+' pe');
-     const delta=Number.isFinite(old)?v-old:null;
-     const change=Number.isFinite(delta)?(delta>0?'+':'')+fmtAnnual(delta)+' pe':'–';
-     assert.equal(await cards.nth(i).locator('p').last().textContent(),'2025: '+(Number.isFinite(old)?fmtAnnual(old)+' %':'–')+' · Förändring: '+change);
-   }
- }
+ // The report uses official public data for its latest year, not a provisional supplement.
+ assert.equal(await annual.locator('#early2026').count(),0);
+ if(catalog.years.includes('2026'))assert(Number(latest)>=2026);
+ console.log('Årsrapport: officiellt undersökningsår '+latest+' jämfört med '+previous);
  assert.equal(await annual.locator('#from').textContent(),previous);
  assert.equal(await annual.locator('#reportYear').textContent(),latest);
  assert.equal(await annual.locator('#from option').count(),0);
@@ -1392,7 +1373,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   structuralSeries[mode]=actual;
   for(const key of eligibleKeys)for(const [i,y] of reportYears.entries()){
    const x=series[y][key],v=x?.values?.['2580'];let ref=x?.median;
-   if(mode!=='all'){const vals=popData.years[y],base=vals['2580'];let peers=Object.entries(vals).filter(([r,n])=>r!=='2580'&&Number.isFinite(n)).sort((a,b)=>Math.abs(a[1]-base)-Math.abs(b[1]-base)||a[0].localeCompare(b[0]));peers=mode==='pop20'?peers.slice(0,20):peers.filter(([,n])=>Math.abs(n-base)/base<=.25);const vs=peers.map(([r])=>x?.values?.[r]).filter(Number.isFinite);ref=vs.length>=3?med(vs):null}
+   if(mode!=='all'){const vals=popData.years[y]||{},base=vals['2580'];let peers=Object.entries(vals).filter(([r,n])=>Number.isFinite(base)&&base>0&&r!=='2580'&&Number.isFinite(n)).sort((a,b)=>Math.abs(a[1]-base)-Math.abs(b[1]-base)||a[0].localeCompare(b[0]));peers=mode==='pop20'?peers.slice(0,20):peers.filter(([,n])=>Math.abs(n-base)/base<=.25);const vs=peers.map(([r])=>x?.values?.[r]).filter(Number.isFinite);ref=vs.length>=3?med(vs):null}
    const expect=Number.isFinite(v)&&Number.isFinite(ref)?v-ref:null;
    assert.equal(actual[key][i],expect,key+' '+y+' '+mode);
   }
@@ -1500,51 +1481,18 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await annual.screenshot({path:'audit/screenshots/report.html.png',fullPage:true});
  report.push({page:'report.html',status:'pass'});
  await annual.close();
- // The eleven annual chapters ignore current-year data. The separate 2026
- // supplement may read only the official 2026 summary, never current-year bundles.
- const future=await browser.newPage();
- const current=String(calendarYear),requests=[];
- future.on('request',r=>requests.push(r.url()));
- await future.route('**/site-data/catalog.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({...catalog,years:[...new Set([...reportYears,current])]})}));
- if(current==='2026'&&Number(latest)<2026){
-   // Synthetic fixture, not actual survey results.
-   const fixture=Object.fromEntries(coreKeys.map((k,i)=>[k,{values:{'2580':60+i},uncertainty:{'2580':3}}]));
-   fixture['NOT-ALLOWED']={values:{'2580':99},uncertainty:{'2580':1}};
-   await future.route('**/site-data/summary/2026.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(fixture)}));
- }
- await future.goto('http://127.0.0.1:8000/report.html?from='+first);
- await future.waitForFunction(()=>document.querySelector('#structRows tr')&&document.querySelector('#status').textContent.startsWith('Luleå · SCB'),{},{timeout:180000});
- assert.equal(await future.locator('#reportYear').textContent(),latest);
- assert.equal(await future.locator('#from').textContent(),previous);
- if(current==='2026'&&Number(latest)<2026){
-   await future.locator('#early2026').waitFor({state:'visible'});
-   assert.equal(await future.locator('#early2026Cards .tile').count(),7);
-   assert.deepEqual(await future.locator('#early2026Cards .big').allTextContents(),coreKeys.map((_,i)=>(60+i)+' %'));
-   assert.match(await future.locator('#early2026Source').textContent(),/SCB:s publicerade statistik/);
-   assert.equal(await future.locator('main > section').count(),11);
-   await future.emulateMedia({media:'print'});
-   assert.equal(await future.locator('#early2026').isVisible(),false);
-   await future.emulateMedia({media:'screen'});
- }else{
-   assert(!requests.some(u=>u.includes('/summary/'+current+'.json')));
- }
- assert(!requests.some(u=>u.includes('/regions/2580/'+current+'.json')));
- // Exercise the strict public-export validator without any private data.
- const validation=await future.evaluate(()=>{
-   const good={schema:1,year:2026,region:'2580',background:'000',measure:'andel höga betyg',values:{'TAB4470:020':{value:65,uncertainty:3}}};
-   const bad=[
-     {...good,values:{...good.values,'NOT-ALLOWED':{value:65,uncertainty:3}}},
-     {...good,region:'2582'},
-     {...good,background:'010'},
-     {...good,values:{'TAB4470:020':{value:101,uncertainty:3}}},
-     {...good,values:{'TAB4470:020':{value:65,uncertainty:3,raw:'extra'}}},
-     {...good,values:{'TAB4470:020':{value:null,uncertainty:3}}},
-     {...good,extra:'not allowed'}
-   ];
-   return {valid:!!approvedEarlyValues(good),rejected:bad.every(x=>approvedEarlyValues(x)===null)};
- });
- assert.deepEqual(validation,{valid:true,rejected:true});
- await future.close();
+ // With an older official catalog, report falls back to its newest published
+ // year, without using unpublished or provisional data.
+ const fallback=await browser.newPage(),fallbackYears=reportYears.slice(0,-1),fallbackLatest=fallbackYears.at(-1),requests=[];
+ fallback.on('request',r=>requests.push(r.url()));
+ await fallback.route('**/site-data/catalog.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({...catalog,years:fallbackYears})}));
+ await fallback.goto('http://127.0.0.1:8000/report.html?from='+first);
+ await fallback.waitForFunction(()=>document.querySelector('#structRows tr')&&document.querySelector('#status').textContent.startsWith('Luleå · SCB'),{},{timeout:180000});
+ assert.equal(await fallback.locator('#reportYear').textContent(),fallbackLatest);
+ assert.equal(await fallback.locator('#from').textContent(),String(Number(fallbackLatest)-1));
+ assert.equal(await fallback.locator('#early2026').count(),0);
+ assert(!requests.some(u=>u.includes('/summary/'+latest+'.json')||u.includes('/regions/2580/'+latest+'.json')));
+ await fallback.close();
  // A missing preceding year must never silently select an older comparison year.
  const gap=await browser.newPage();
  await gap.route('**/site-data/catalog.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({...catalog,years:reportYears.filter(y=>y!==previous)})}));
