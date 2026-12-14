@@ -1078,6 +1078,32 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   await verifyWeights('V4',priority.map((v,i)=>(i===0?30:v)/115));
   await sim.locator('#weightResetEqual').click();await verifyWeights('V4',Array(10).fill(.1));
   await sim.locator('#themeWeightMode').selectOption('V1');await verifyWeights('V1',Array(10).fill(.1));
+  // Pure attraction: independently verify fixed 100% scale, no negative forces,
+  // both weighting presets, identical cluster membership and longitudinal coordinates.
+  await sim.locator('#themeAttraction').selectOption('pure');
+  for(const [mode,shares] of [['V1',Array(10).fill(.1)],['V2',priority.map(v=>v/100)]]){
+   await sim.locator('#themeWeightMode').selectOption(mode);
+   await sim.waitForFunction(mode=>!document.querySelector('#trajectoryContent').hidden&&document.querySelector('#trajectoryPlot').dataset.attraction==='pure'&&document.querySelector('#trajectoryPlot').dataset.weightMode===mode,mode,{timeout:180000});
+   assert(await sim.locator('#trajectoryReference').isDisabled());
+   assert.deepEqual(await snapshot(),baselineWeights);
+   assert.deepEqual(await getAngles('themePlot'),angles);
+   const p=await sim.locator('#themePlot .theme-point[data-region="'+selected+'"]').evaluate(e=>({x:Number(e.dataset.x),y:Number(e.dataset.y)}));
+   const raw=await sim.locator('#themeProfile .theme-profile-row').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,v:Number(e.dataset.raw)})));
+   const f=await sim.locator('#themeForceProfile .force-row').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,v:Number(e.dataset.value),w:Number(e.dataset.weight)})));
+   assert.equal(raw.length,n);assert.equal(f.length,n);
+   let x=0,y=0,score=0;
+   for(const z of f){const i=tt.findIndex(t=>t.id===z.id),v=raw.find(q=>q.id===z.id).v;assert(v>=0&&v<=100);assert(Math.abs(z.v-v)<1e-8);assert(z.w>=0&&Math.abs(z.w-v*shares[i]/100)<1e-10);x+=z.w*Math.cos(angles[i]);y+=z.w*Math.sin(angles[i]);score+=v*shares[i]}
+   assert(Math.abs(x-p.x)<1e-8&&Math.abs(y-p.y)<1e-8);
+   assert.match(await sim.locator('#themeSummary').textContent(),/Viktat attraktionsindex/);
+   assert.equal(Number(await sim.locator('#themePlot').getAttribute('data-denominator')),100*n);
+   const pts=await sim.locator('#trajectoryPlot .trajectory-point[data-region="'+selected+'"]').evaluateAll(es=>es.map(e=>({x:Number(e.dataset.x),y:Number(e.dataset.y)})));
+   assert.equal(pts.length,ty.length);
+   pts.forEach((v,y)=>{const ex=fixed[selected].raw[y].reduce((s,d,i)=>s+d*shares[i]*Math.cos(angles[i])/100,0),ey=fixed[selected].raw[y].reduce((s,d,i)=>s+d*shares[i]*Math.sin(angles[i])/100,0);assert(Math.abs(v.x-ex)<1e-8&&Math.abs(v.y-ey)<1e-8)});
+   const net=Math.hypot(pts.at(-1).x-pts[0].x,pts.at(-1).y-pts[0].y),con=await sim.locator('#trajectoryChanges tr').evaluateAll(es=>es.map(e=>e.dataset.contribution===''?null:Number(e.dataset.contribution)));
+   if(net>1e-10)assert(Math.abs(con.reduce((s,v)=>s+v,0)-net)<1e-8);
+  }
+  await sim.locator('#themeWeightMode').selectOption('V1');await sim.locator('#themeAttraction').selectOption('median');
+  console.log('Ren attraktion: absoluta positiva krafter, viktat index och fasta årsbanor verifierade');
  }
  await sim.locator('#themeCorrStart').click();
  await sim.waitForFunction(()=>!document.querySelector('#themeCorrContent').hidden&&document.querySelector('#themeCorrStatus').textContent.includes('fasta kommuner'),{},{timeout:180000});
