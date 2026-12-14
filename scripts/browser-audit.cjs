@@ -787,6 +787,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   const cards=await page.locator('#timeCards strong').allTextContents();assert.deepEqual(cards.slice(0,3),[participation[0]||'–',participation.at(-1)||'–',String(participation.length)]);
   const key=await page.locator('#question').inputValue(),hist=await page.locator('#historyRows tr').evaluateAll(es=>es.map(e=>({year:e.dataset.year,v:e.dataset.value===''?null:Number(e.dataset.value)})));
   assert.deepEqual(hist,series[key].map(r=>({year:r.year,v:r.v})));
+  const points=await page.locator('#intervalChart g[data-role]').evaluateAll(es=>es.map(e=>({role:e.dataset.role,year:e.dataset.year,c:e.dataset.interval,v:e.querySelector('circle')?Number(e.querySelector('circle').dataset.value):null})));
+  const selected=expected[key],rs=series[key],ref=rs.find(r=>r.year===selected.last),excluded=/korruption/i.test(catalog.questions[key].label);
+  const classification=r=>{if(excluded||!r||!ref||r.year===ref.year||![r.v,r.u,ref.v,ref.u].every(Number.isFinite))return 'missing';return r.v-r.u>ref.v+ref.u+1e-9?'above':r.v+r.u<ref.v-ref.u-1e-9?'below':'overlap'};
+  assert.deepEqual(points.slice(0,3),[['Senaste år',selected.last],['Första år',selected.first],['Föregående deltagandeår',selected.previous]].map(([role,year],i)=>{const r=rs.find(x=>x.year===year);return {role,year,c:i===0?'reference':classification(r),v:r?.v??null}}));
+  assert.equal(await page.locator('#intervalSection h2').textContent(),'Resultat och 95-procentiga konfidensintervall');
+  assert.equal(await page.locator('#focus').count(),1);assert.equal(await page.locator('#historyFocus').count(),1);
+
   return {expected,years,participation};
  };
  await verify('2580',defaultYear,'question');
@@ -801,6 +808,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  await page.locator('#difference').selectOption('previous');await page.waitForFunction(()=>new URLSearchParams(location.search).get('difference')==='previous');
  const sorted=await page.locator('#rows tr').evaluateAll(es=>es.map(e=>e.dataset.prevDelta===''?null:Number(e.dataset.prevDelta)));assert(sorted.every((v,i)=>!i||v===null||sorted[i-1]!==null&&Math.abs(sorted[i-1])>=Math.abs(v)-1e-10));
  await page.locator('#difference').selectOption('calendar');await page.waitForFunction(()=>new URLSearchParams(location.search).get('difference')==='calendar');
+ assert.equal(await page.locator('#intervalChart g[data-role="Föregående kalenderår"]').count(),1);
  const first=page.locator('#rows .history-icon').first();await first.click();assert(await page.locator('#historyDialog').isVisible());assert.equal(await page.locator('#popupRows tr').count(),catalog.years.length);await page.locator('#popupClose').click();
  assert.deepEqual(errors,[]);await page.screenshot({path:'audit/screenshots/time.html.png',fullPage:true});await page.close();
  report.push({page:'time.html',status:'pass'});console.log('Tidsskillnader: frågespecifika och gemensamma deltagandeår samt föregående kalenderår verifierade');
