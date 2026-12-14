@@ -743,7 +743,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts,priorityWeights,normalizeThemeWeights}')();
  const rectangle=[[0,0],[3,0],[0,4],[3,4]],rectangleD=rectangle.map(a=>rectangle.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1]))),rectangleM=core.classicalMDS(rectangleD);
  assert(rectangleM.stress<1e-8);assert(Math.abs(rectangleM.positiveShare-1)<1e-8);assert.equal(rectangleM.negativeShare,0);
  const nonmetric=core.classicalMDS([[0,1,3],[1,0,1],[3,1,0]]);assert(nonmetric.negativeShare>0&&nonmetric.stress>0);
@@ -888,7 +888,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   return eligible;
  }
  await sim.goto('http://127.0.0.1:8000/similarity.html?year='+latest);
- const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');
+ const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');assert.equal(await sim.locator('#themeWeightMode').inputValue(),'V1');
  await sim.waitForFunction(()=>document.querySelector('#anchorQuality').children.length===4,{},{timeout:180000});
  assert.equal(await sim.locator('#anchorLayout').inputValue(),'P3');
  // Previous position fixtures intentionally exercise the historical geometry.
@@ -1034,6 +1034,33 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   await sim.locator('#coverage').selectOption('90');await sim.waitForFunction(()=>document.querySelector('#themeStatus').textContent.includes('90 %')&&document.querySelector('#themePlot .theme-point'),{},{timeout:180000});
   await sim.locator('#period').selectOption('annual');await sim.waitForFunction(()=>!document.querySelector('#year').disabled&&document.querySelector('#status').textContent.includes('uppfyller täckningskravet')&&!document.querySelector('#status').textContent.includes('2021,'),{},{timeout:180000});
   console.log('Temaplacering P1–P4: '+JSON.stringify({n:fixedIds.length,years:ty,models:report}));
+  // Weight options must modify only projection, not cluster labels or references.
+  const baselineWeights=await snapshot(),angles=await getAngles('themePlot'),priority=[15,15,5,4,13,8,7,11,10,12];
+  assert.deepEqual(core.priorityWeights(),priority);
+  assert(core.normalizeThemeWeights(Array(10).fill(0)).every(v=>v===.1));
+  const readShares=()=>sim.locator('#themeWeightSliders .theme-weight-row').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,w:Number(e.dataset.weight)})));
+  const verifyWeights=async(mode,expected)=>{
+   await sim.waitForFunction(mode=>!document.querySelector('#trajectoryContent').hidden&&document.querySelector('#trajectoryPlot').dataset.weightMode===mode,mode,{timeout:180000});
+   const shares=await readShares();assert.equal(shares.length,n);assert(Math.abs(shares.reduce((s,z)=>s+z.w,0)-1)<1e-10);
+   for(const z of shares)assert(Math.abs(z.w-expected[tt.findIndex(t=>t.id===z.id)])<1e-10);
+   assert.deepEqual(await snapshot(),baselineWeights);
+   assert.deepEqual(await getAngles('themePlot'),angles);
+   const p=await sim.locator('#themePlot .theme-point[data-region="'+selected+'"]').evaluate(e=>({x:Number(e.dataset.x),y:Number(e.dataset.y)}));
+   const dev=await sim.locator('#themeForceProfile .force-row').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,d:Number(e.dataset.value),w:Number(e.dataset.weight)})));
+   let x=0,y=0;for(const z of dev){const i=tt.findIndex(t=>t.id===z.id);assert(Math.abs(z.w-z.d*expected[i]/100)<1e-10);x+=z.w*Math.cos(angles[i]);y+=z.w*Math.sin(angles[i])}assert(Math.abs(x-p.x)<1e-8&&Math.abs(y-p.y)<1e-8);
+   const f=independentForces(fixedIds.map(id=>fixed[id].raw),'median');
+   const pts=await sim.locator('#trajectoryPlot .trajectory-point[data-region="'+selected+'"]').evaluateAll(es=>es.map(e=>({x:Number(e.dataset.x),y:Number(e.dataset.y)})));
+   assert.equal(pts.length,ty.length);
+   pts.forEach((v,y)=>{const ex=f.dev[si][y].reduce((s,d,i)=>s+d*expected[i]*Math.cos(angles[i])/100,0),ey=f.dev[si][y].reduce((s,d,i)=>s+d*expected[i]*Math.sin(angles[i])/100,0);assert(Math.abs(v.x-ex)<1e-8&&Math.abs(v.y-ey)<1e-8)});
+   const net=Math.hypot(pts.at(-1).x-pts[0].x,pts.at(-1).y-pts[0].y),con=await sim.locator('#trajectoryChanges tr').evaluateAll(es=>es.map(e=>e.dataset.contribution===''?null:Number(e.dataset.contribution)));
+   if(net>1e-10)assert(Math.abs(con.reduce((s,v)=>s+v,0)-net)<1e-8);
+  };
+  await sim.locator('#themeWeightMode').selectOption('V2');await verifyWeights('V2',priority.map(v=>v/100));
+  await sim.locator('#themeWeightMode').selectOption('V4');await sim.locator('#weightResetPriority').click();await verifyWeights('V4',priority.map(v=>v/100));
+  await sim.locator('#themeWeightSliders input[data-index="0"]').evaluate(e=>{e.value='30';e.dispatchEvent(new Event('input',{bubbles:true}))});
+  await verifyWeights('V4',priority.map((v,i)=>(i===0?30:v)/115));
+  await sim.locator('#weightResetEqual').click();await verifyWeights('V4',Array(10).fill(.1));
+  await sim.locator('#themeWeightMode').selectOption('V1');await verifyWeights('V1',Array(10).fill(.1));
  }
  await sim.locator('#themeCorrStart').click();
  await sim.waitForFunction(()=>!document.querySelector('#themeCorrContent').hidden&&document.querySelector('#themeCorrStatus').textContent.includes('fasta kommuner'),{},{timeout:180000});
