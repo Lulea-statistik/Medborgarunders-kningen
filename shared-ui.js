@@ -86,7 +86,7 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
     button.addEventListener('click',async()=>{if(!target)return;if(section.classList.contains('panel-focus-fallback')){exitFallback();sync()}if(document.fullscreenElement){try{await document.exitFullscreen()}catch{return}}target.click();const destination=document.getElementById(target.hash.slice(1));destination?.querySelector(':scope > h2')?.scrollIntoView({block:'start'});});controls.append(button);
    }
   }
-  if(page==='index.html'&&section.id==='results'){const button=document.getElementById('export');if(button)controls.append(button)}
+  if(page==='index.html'&&section.id==='results'){const button=body.querySelector('#export');if(button)controls.append(button)}
   controls.append(top,focus,collapse);heading.append(controls);section.append(body);section.classList.add('managed-panel');
   let collapsed=false;try{collapsed=localStorage.getItem(key)==='1'}catch{}
   function apply(){body.hidden=collapsed;section.classList.toggle('is-collapsed',collapsed);collapse.textContent=collapsed?'+':'−';collapse.setAttribute('aria-expanded',String(!collapsed));collapse.setAttribute('aria-label',(collapsed?'Visa ':'Minimera ')+title)}
