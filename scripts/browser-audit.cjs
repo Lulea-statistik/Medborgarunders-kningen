@@ -693,10 +693,19 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       await page.locator('#themeCompare').selectOption('');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('themeCompare')==='');
       const persistent=page.locator('#persistentRows tr');
-      const patterns=await persistent.evaluateAll(nodes=>nodes.map(n=>({c:n.dataset.pattern,n:Number(n.dataset.assessed),a:Number(n.dataset.above),b:Number(n.dataset.below)})));
-      assert(patterns.length>0);
-      assert(patterns.every(x=>x.a+x.b<=x.n&&x.n<=5));
-      assert(patterns.every(x=>x.c!=='above'||x.a>=3));
+      const persistentFrom=await page.locator('#themeFrom').inputValue(),persistentTo=await page.locator('#year').inputValue();
+       const persistentYears=catalog.years.map(String).filter(y=>y>=persistentFrom&&y<=persistentTo);
+       const patterns=await persistent.evaluateAll(nodes=>nodes.map(n=>({c:n.dataset.pattern,n:Number(n.dataset.assessed),a:Number(n.dataset.above),b:Number(n.dataset.below),intervals:[...n.querySelectorAll('td[data-interval]')].map(td=>td.dataset.interval)})));
+       assert(patterns.length>0);
+       for(const x of patterns){
+         assert.equal(x.intervals.length,persistentYears.length);
+         assert(x.intervals.every(c=>['above','below','overlap','missing'].includes(c)));
+         assert.equal(x.n,x.intervals.filter(c=>c!=='missing').length);
+         assert.equal(x.a,x.intervals.filter(c=>c==='above').length);
+         assert.equal(x.b,x.intervals.filter(c=>c==='below').length);
+         assert(x.a+x.b<=x.n&&x.n<=persistentYears.length);
+       }
+       assert(patterns.every(x=>x.c!=='above'||x.a>=3));
       assert(patterns.every(x=>x.c!=='below'||x.b>=3));
       for(const mode of ['below','above','mixed','all']){
         await page.locator('#persistentFilter').selectOption(mode);
