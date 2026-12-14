@@ -11,7 +11,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert(catalog.years.includes('2021'));
  assert(catalog.years.length>=5);
  for(const q of Object.values(catalog.questions)) for(const y of catalog.years) assert(q.files[y], 'Missing year: '+q.label+' '+y);
- const defaultYear=catalog.years.includes('2025')?'2025':catalog.years.at(-1);
+ const defaultYear=catalog.years.at(-1);
  const report=[];
  try{
  for(const name of pages){
