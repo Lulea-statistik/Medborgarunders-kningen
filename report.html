@@ -471,4 +471,4 @@ async function reportFindings(){
  all=Object.fromEntries(await Promise.all(years.map(async y=>[y,await load('summary/'+y+'.json')])));
  [findings,population]=await Promise.all([reportFindings(),load('population.json')]);render()
 })().catch(e=>text('status','Rapporten kunde inte laddas: '+e.message));
-</script><script src="shared-ui.js?v=64"></script></body></html>
+</script><script src="shared-ui.js?v=67"></script></body></html>
