@@ -811,7 +811,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  sim.on('pageerror',e=>simErrors.push(e.message));
  sim.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))simErrors.push(r.url())});
  const simCore=fs.readFileSync('similarity.html','utf8').split('/* similarity-core-start */')[1].split('/* similarity-core-end */')[0];
- const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts,priorityWeights,normalizeThemeWeights,empiricalPanel,empiricalFit,empiricalValidation,EMPIRICAL_TARGETS,empiricalExcluded}')();
+ const core=new Function(simCore+';return {prepareSimilarity,pairDistance,analyzeSimilarity,silhouette,classicalMDS,THEME_GROUPS,buildThemeModel,themePosition,buildTrajectories,trajectoryChange,themePearson,themeCorrelationSeries,correlationPairs,ROBUST_NINE,robustPanel,robustModels,robustComparison,adjustedRand,hierarchy,synthesisModels,synthesisRanking,synthesisThemes,synthesisDiagnostics,signedAttraction,signedPosition,trajectoryAttraction,uniformAngles,anglesForOrder,anchorError,optimizeAnchorOrder,buildAnchorLayouts,priorityWeights,normalizeThemeWeights,empiricalPanel,empiricalFit,empiricalValidation,EMPIRICAL_TARGETS,empiricalExcluded,hybridWeights}')();
  const empiricalFixture=[];for(let i=0;i<50;i++)for(let y=0;y<6;y++){const x=Array.from({length:10},(_,j)=>50+15*Math.sin((i+1)*(j+1)*1.231+y*.31+j)),v=20+.8*x[0]+.15*x[1]-.1*x[2];empiricalFixture.push({id:String(i),year:String(2021+y),x,y:[v,v*.9+4,v*.8+10]})}
  const empiricalSynthetic=core.empiricalValidation({rows:empiricalFixture,years:Array.from({length:6},(_,i)=>String(2021+i)),municipalities:50,common:Array(10).fill(5)});
  assert(empiricalSynthetic&&empiricalSynthetic.weights[0]>.7&&empiricalSynthetic.weights[2]===0);assert(Math.abs(empiricalSynthetic.weights.reduce((a,b)=>a+b,0)-1)<1e-10);for(const m of Object.values(empiricalSynthetic.metrics))assert(m.V3.rmse<m.V1.rmse&&m.V3.rmse<m.V2.rmse);
@@ -1080,7 +1080,29 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(eWeights.length,tt.length);for(const e of eWeights)assert(Math.abs(e.w-ev.weights[tt.findIndex(t=>t.id===e.id)])<1e-8);
  assert.equal(await sim.locator('#empiricalFolds tr').count(),ty.length+5);
  const eMetrics=await sim.locator('#empiricalMetrics td[data-metric]').evaluateAll(es=>es.map(e=>({model:e.parentElement.dataset.model,mode:e.dataset.mode,key:e.dataset.metric,v:e.dataset.value===''?null:Number(e.dataset.value)})));
- assert.equal(eMetrics.length,12);for(const e of eMetrics)assert(Math.abs(e.v-ev.metrics[e.mode][e.model][e.key])<1e-8);
+ assert.equal(eMetrics.length,16);for(const e of eMetrics)assert(Math.abs(e.v-(e.model==='V5'?ev.hybrid[e.mode][50]:ev.metrics[e.mode][e.model])[e.key])<1e-8);
+ // V5 must use each training fold's weights and calibration, never full-panel weights.
+ const normPriority=core.priorityWeights().map(v=>v/100);
+ assert.deepEqual(core.hybridWeights(ev.weights,0),normPriority);
+ assert(core.hybridWeights(ev.weights,1).every((v,i)=>Math.abs(v-ev.weights[i])<1e-12));
+ const independentHybrid=(train,test,alpha)=>{
+  const m=core.empiricalFit(train),w=normPriority.map((v,i)=>(1-alpha)*v+alpha*m.weights[i]),score=r=>r.x.reduce((s,v,i)=>s+v*w[i],0),values=train.map(score),mean=values.reduce((s,v)=>s+v,0)/values.length,Y=train.map(m.y),varx=values.reduce((s,v)=>s+(v-mean)**2,0),cov=values.reduce((s,v,i)=>s+(v-mean)*Y[i],0),slope=varx>1e-12?Math.max(0,cov/varx):0,sse=test.reduce((s,r)=>s+(m.y(r)-slope*(score(r)-mean))**2,0),den=test.reduce((s,r)=>s+m.y(r)**2,0);return {sse,den,n:test.length};
+ };
+ const eids=[...new Set(ep.rows.map(r=>r.id))].sort(),egroups=new Map(eids.map((id,i)=>[id,i%5]));
+ for(const [mode,groups,group] of [['year',ty,r=>r.year],['municipality',[0,1,2,3,4],r=>egroups.get(r.id)]]){
+  assert.equal(Object.keys(ev.hybrid[mode]).length,101);
+  for(const a of [0,25,50,73,75,100]){
+   const folds=groups.map(g=>independentHybrid(ep.rows.filter(r=>group(r)!==g),ep.rows.filter(r=>group(r)===g),a/100)),sse=folds.reduce((s,f)=>s+f.sse,0),den=folds.reduce((s,f)=>s+f.den,0),n=folds.reduce((s,f)=>s+f.n,0);
+   assert(Math.abs(ev.hybrid[mode][a].rmse-Math.sqrt(sse/n))<1e-10);
+   assert(Math.abs(ev.hybrid[mode][a].r2-(1-sse/den))<1e-10);
+  }
+  assert(Math.abs(ev.hybrid[mode][0].rmse-ev.metrics[mode].V2.rmse)<1e-12);
+ }
+ const hybridShares=await sim.locator('#empiricalWeights tr').evaluateAll(es=>es.map(e=>({id:e.dataset.theme,w:Number(e.dataset.hybrid)})));
+ for(const e of hybridShares){const i=tt.findIndex(t=>t.id===e.id);assert(Math.abs(e.w-(normPriority[i]+ev.weights[i])/2)<1e-10);}
+ assert.equal(await sim.locator('#hybridMetrics tr').count(),5);
+ assert.equal(await sim.locator('#themeWeightMode option[value="V5"]').isDisabled(),false);
+ console.log('Empirisk V5: '+JSON.stringify({weights:core.hybridWeights(ev.weights,.5),levels:[0,25,50,75,100].map(a=>({a,year:ev.hybrid.year[a],municipality:ev.hybrid.municipality[a]}))}));
  // Independent KKT check of the nonnegative ridge solution.
  const fit=core.empiricalFit(ep.rows),X=ep.rows.map(r=>r.x.map((v,i)=>(v-fit.xs[i].mean)/fit.xs[i].sd)),Y=ep.rows.map(r=>fit.y(r));
  for(let i=0;i<tt.length;i++){const gradient=X.reduce((sum,x,j)=>sum+x[i]*(fit.predict(ep.rows[j])-Y[j]),0)/X.length+.1*fit.beta[i];assert(fit.beta[i]>1e-8?Math.abs(gradient)<1e-7:gradient>=-1e-7);}
@@ -1156,6 +1178,14 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   };
   await sim.locator('#themeWeightMode').selectOption('V2');await verifyWeights('V2',priority.map(v=>v/100));
   await sim.locator('#themeWeightMode').selectOption('V3');await verifyWeights('V3',ev.weights);
+  await sim.locator('#themeWeightMode').selectOption('V5');await verifyWeights('V5',core.hybridWeights(ev.weights,.5));
+  for(const a of [0,73,100]){
+   await sim.locator('#hybridShare').evaluate((e,a)=>{e.value=String(a);e.dispatchEvent(new Event('input',{bubbles:true}))},a);
+   await verifyWeights('V5',core.hybridWeights(ev.weights,a/100));
+   const metrics=await sim.locator('#empiricalMetrics tr[data-model="V5"] td[data-metric]').evaluateAll(es=>es.map(e=>({mode:e.dataset.mode,key:e.dataset.metric,v:Number(e.dataset.value)})));
+   assert.equal(metrics.length,4);for(const e of metrics)assert(Math.abs(e.v-ev.hybrid[e.mode][a][e.key])<1e-10);
+  }
+  await sim.locator('#hybridReset').click();await verifyWeights('V5',core.hybridWeights(ev.weights,.5));
   await sim.locator('#themeWeightMode').selectOption('V4');await sim.locator('#weightResetPriority').click();await verifyWeights('V4',priority.map(v=>v/100));
   await sim.locator('#themeWeightSliders input[data-index="0"]').evaluate(e=>{e.value='30';e.dispatchEvent(new Event('input',{bubbles:true}))});
   await verifyWeights('V4',priority.map((v,i)=>(i===0?30:v)/115));
@@ -1164,7 +1194,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   // Pure attraction: independently verify fixed 100% scale, no negative forces,
   // both weighting presets, identical cluster membership and longitudinal coordinates.
   await sim.locator('#themeAttraction').selectOption('pure');
-  for(const [mode,shares] of [['V1',Array(10).fill(.1)],['V2',priority.map(v=>v/100)]]){
+  for(const [mode,shares] of [['V1',Array(10).fill(.1)],['V2',priority.map(v=>v/100)],['V5',core.hybridWeights(ev.weights,.5)]]){
    await sim.locator('#themeWeightMode').selectOption(mode);
    await sim.waitForFunction(mode=>!document.querySelector('#trajectoryContent').hidden&&document.querySelector('#trajectoryPlot').dataset.attraction==='pure'&&document.querySelector('#trajectoryPlot').dataset.weightMode===mode,mode,{timeout:180000});
    assert(await sim.locator('#trajectoryReference').isDisabled());
