@@ -164,6 +164,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert.equal(await page.locator('#rows tr:not([hidden])').count(),0);
       assert(await page.locator('#resultSearchEmpty').isVisible());
       if(name==='index.html')assert(await page.locator('#export').isDisabled());
+      if(name==='index.html')assert.equal(await page.locator('#results h2 .panel-controls #export').count(),1);
       await page.locator('#clearResultSearch').click();
       assert.equal(await page.locator('#rows tr:not([hidden])').count(),initial);
       assert.equal(await search.inputValue(),'');
@@ -362,104 +363,14 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
        }
        assert.equal(await page.locator('#stabilityCharts svg[data-metric="median"] circle').count(),years.length);
        assert.equal(await page.locator('#stabilityPath > span').count(),years.length);
-       const table=page.locator('#stabilityRows tr');assert(await table.count()>0&&await table.count()<=10);
-       await page.locator('#stabilitySearch').fill(q.label);
-       const row=table.and(page.locator('[data-question="'+current.question+'"]'));
-       assert.equal(await row.count(),1);
-       await page.locator('#stabilitySort').selectOption('spread');
-       const sv=selected.values.map(v=>v.spread);
-       assert(Math.abs(Number(await row.getAttribute('data-value'))-(Math.max(...sv)-Math.min(...sv)))<1e-8);
-       await page.locator('#stabilitySearch').fill('');
-       await page.locator('#stabilitySort').selectOption('shape');
+       assert.equal(await page.locator('#stabilityRows').count(),0);
       }
       await verifyStability(true);
       await page.locator('#stabilityCohort').selectOption('annual');
       await verifyStability(false);
       await page.locator('#stabilityCohort').selectOption('matched');
 
-      // Graphic character profile: all controls must match the precomputed audit.
-      await page.waitForFunction(()=>!document.getElementById('characterPanel').hidden,null,{timeout:180000});
-      const character=JSON.parse(fs.readFileSync('site-data/question-character.json','utf8'));
-      const profile=character.questions[current.question],ny=character.years.length;
-      assert(profile);
-      assert((await page.locator('#characterTitle').textContent()).includes(q.label));
-      assert.equal(await page.locator('#characterPatterns .char-profile-card').count(),6);
-      assert.equal(await page.locator('#characterPanels [data-panel]').count(),6);
-      assert.equal(await page.locator('#characterPanels .char-heat-cell').count(),24);
-      assert.equal(await page.locator('#characterSection table').count(),0);
-      async function verifyCharacter(prof,strict,clip){
-       const lower=prof.asymmetry.find(x=>x.side==='lower'&&x.strict===strict),upper=prof.asymmetry.find(x=>x.side==='upper'&&x.strict===strict);
-       for(const p of prof.patterns){
-        const card=page.locator('#characterPatterns [data-pattern="'+p.pattern+'"]'),x=p.pattern==='lower_tail'?lower:p.pattern==='upper_tail'?upper:null;
-        const raw=strict?p.strict_robust:p.robust,log=x?.transformed[clip].robust;
-        const state=!p.complete||(x&&!x.transformed[clip].complete)?'missing':x?(raw&&log?'both':raw?'raw-only':log?'logit-only':'none'):raw?'raw-only-metric':'none';
-        assert.equal(await card.getAttribute('data-robust'),String(raw));
-        assert.equal(await card.getAttribute('data-state'),state);
-        assert.equal(await card.getAttribute('data-min'),p.complete?String(strict?p.strictMin:p.min):'');
-        assert.equal(await card.getAttribute('data-total'),p.complete?String(strict?p.strictTotal:p.total):'');
-        const expected=p.complete?(strict?p.strictMin:p.min)/ny*100:0;
-        assert(Math.abs(parseFloat(await card.locator('.char-track i').evaluate(e=>e.style.width))-expected)<0.001);
-       }
-       for(const k of character.keys){
-        for(const [side,scale,x] of [['lower','raw',lower.raw],['lower','logit',lower.transformed[clip]],['upper','raw',upper.raw],['upper','logit',upper.transformed[clip]]]){
-         const p=x.panels.find(z=>z.key===k),cell=page.locator('#characterPanels [data-panel="'+k+'"] [data-side="'+side+'"][data-scale="'+scale+'"]'),valid=p.valid===ny;
-         assert.equal(await cell.textContent(),valid?p.hits+'/'+ny:'–');
-         assert.equal(await cell.getAttribute('data-valid'),String(valid));
-         assert.equal(await cell.getAttribute('data-pass'),String(valid&&p.hits>=character.required));
-        }
-       }
-       const sum=x=>x.complete?String(x.panels.reduce((s,p)=>s+p.hits,0)):'';
-       const values=await page.locator('#characterScale .char-compare-line').evaluateAll(es=>es.map(e=>e.dataset.value));
-       assert.deepEqual(values,[sum(lower.raw),sum(lower.transformed[clip]),sum(upper.raw),sum(upper.transformed[clip])]);
-       const groups=character.robustness.filter(x=>x.strict===strict&&String(x.clip)===clip);
-       const expected=groups.flatMap(x=>x.both.map(z=>z.id)).sort();
-       const actual=await page.locator('#characterPersistent button').evaluateAll(bs=>bs.map(b=>b.dataset.question).sort());
-       assert.deepEqual(actual,expected);
-       const totals=await page.locator('#characterOverall .char-compare-line').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));
-       assert.deepEqual(totals,groups.flatMap(x=>[x.raw,x.logit]));
-       const activeYear=await page.locator('#year').inputValue(),activeGroup=await page.locator('#background').inputValue(),series=prof.series[activeGroup+'|annual'];
-       if(series&&character.years.includes(activeYear)){
-        assert.equal(await page.locator('#characterMetrics .char-spark-card').count(),4);
-        for(const metric of ['median','spread','concentration','asymmetry']){
-         const card=page.locator('#characterMetrics [data-metric="'+metric+'"]');
-         const explanation=card.locator('.char-metric-explanation');
-         assert.equal(await explanation.count(),metric==='median'?0:1);
-         if(metric!=='median')assert((await explanation.textContent()).trim().length>40);
-         const expected=[series.map(z=>metric==='median'?z.median:z.raw[metric])];
-         if(metric!=='median')expected.push(series.map(z=>z.logit[clip][metric]));
-         const actual=await card.locator('svg').evaluateAll(svgs=>svgs.map(s=>[...s.querySelectorAll('circle')].map(e=>({year:e.dataset.year,value:Number(e.dataset.value)}))));
-         assert.deepEqual(actual,expected.map(v=>v.flatMap((x,i)=>Number.isFinite(x)?[{year:String(character.years[i]),value:x}]:[])));
-        }
-       }
-      }
-      for(const strict of [false,true]){
-       await page.locator('#characterStrict').selectOption(strict?'strict':'ordinary');
-       for(const clip of ['0.1','0.5','1']){
-        await page.locator('#characterClip').selectOption(clip);
-        await verifyCharacter(profile,strict,clip);
-       }
-      }
-      // A real question with a changed heatmap: ensure changing clip changes the graphical cells.
-      const visibleHits=x=>x.panels.map(p=>p.valid===ny?p.hits+'/'+ny:'–');
-      const candidate=Object.entries(character.questions).find(([id,p])=>p.asymmetry.some(x=>!x.strict&&JSON.stringify(visibleHits(x.transformed['0.1']))!==JSON.stringify(visibleHits(x.transformed['1']))));
-      if(candidate){
-       const [id,p]=candidate;
-       await page.locator('#theme').selectOption(catalog.questions[id].table);
-       await page.locator('#question').selectOption(id);
-       await page.waitForFunction(label=>document.getElementById('characterTitle').textContent==='Vald fråga: '+label,catalog.questions[id].label,{timeout:180000});
-       await page.locator('#characterStrict').selectOption('ordinary');
-       await page.locator('#characterClip').selectOption('0.1');
-       await verifyCharacter(p,false,'0.1');
-       const before=await page.locator('#characterPanels [data-scale="logit"]').allTextContents();
-       await page.locator('#characterClip').selectOption('1');
-       await verifyCharacter(p,false,'1');
-       const after=await page.locator('#characterPanels [data-scale="logit"]').allTextContents();
-       assert.notDeepEqual(before,after,'Logit clipping must update graphical cells when audit values differ');
-       await page.locator('#theme').selectOption(q.table);
-       await page.locator('#question').selectOption(current.question);
-      }
-      await page.locator('#characterStrict').selectOption('ordinary');
-      await page.locator('#characterClip').selectOption('0.5');
+      assert.equal(await page.locator('#characterSection,#distributionSection').count(),0);
 
 
 
@@ -1475,6 +1386,8 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  }
  assert.equal(await annual.locator('#themeChapters .theme-note').count(),3);
  assert.equal(await annual.locator('main > section > h2 .panel-top').count(),await annual.locator('main > section > h2 .panel-controls').count());
+ const tocIds=await annual.locator('.toc a[href^="#"]').evaluateAll(es=>es.map(e=>e.hash.slice(1)));for(const [i,id] of tocIds.entries()){const panel=annual.locator('#'+id);assert.equal(await panel.locator(':scope > h2 .panel-prev').isEnabled(),i>0);assert.equal(await panel.locator(':scope > h2 .panel-next').isEnabled(),i<tocIds.length-1)}
+ await annual.locator('#'+tocIds[0]+' > h2 .panel-next').click();assert.equal(await annual.evaluate(()=>location.hash),'#'+tocIds[1]);await annual.locator('#'+tocIds[1]+' > h2 .panel-prev').click();assert.equal(await annual.evaluate(()=>location.hash),'#'+tocIds[0]);
  const popData=JSON.parse(fs.readFileSync('site-data/population.json','utf8'));
  const med=v=>{const s=[...v].sort((a,b)=>a-b);return s.length?(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2:null};
  const structuralSeries={};
