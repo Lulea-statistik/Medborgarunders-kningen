@@ -227,19 +227,22 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       assert((await page.locator('#municipalTooltip').textContent()).includes('Placering:'));
       await firstBar.evaluate(e=>e.blur());
       const history=page.locator('#history tr');
-      const profiles=await history.evaluateAll(rs=>rs.map(r=>({rank:r.cells[1].textContent,rankPos:r.cells[1].querySelector('.position-marker')?.style.left,pct:r.cells[4].textContent,pctPos:r.cells[4].querySelector('.position-marker')?.style.left})));
-      assert(profiles.some(x=>x.rankPos&&x.pctPos));
+      const profiles=await history.evaluateAll(rs=>rs.map(r=>({rank:r.cells[3].textContent,rankPos:r.cells[3].querySelector('.position-marker')?.style.left,pct:r.cells[4].textContent,pctValue:r.cells[4].dataset.sortValue})));
+      assert(profiles.some(x=>x.rankPos&&x.pctValue!==undefined));
+      assert.deepEqual(await page.locator('.position-history thead th').evaluateAll(hs=>hs.map(h=>h.firstChild.textContent.trim())),['År','Värde','Kommunmedian','Placering','Percentil (högre värde)']);
+      assert.equal(await page.locator('#history td:nth-child(5) .position-track').count(),0);
+      assert(await page.locator('.position-history').evaluate(t=>t.rows[0].cells[3].getBoundingClientRect().width>t.getBoundingClientRect().width*.45));
       for(const x of profiles){
         if(x.rankPos){const [rank,n]=x.rank.split('/').map(Number);assert(Math.abs(parseFloat(x.rankPos)-(n>1?100*(n-rank)/(n-1):50))<.001)}
-        if(x.pctPos)assert(Math.abs(parseFloat(x.pctPos)-parseFloat(x.pct.replace(',','.')))<.011);
+        if(x.pctValue!==undefined)assert(Math.abs(Number(x.pctValue)-parseFloat(x.pct.replace(',','.')))<.011);
       }
       await page.locator('#direction').selectOption('asc');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('direction')==='asc');
       const ascendingBars=await verifyMunicipalChart();
       assert(ascendingBars.every((x,i)=>!i||x.value>=ascendingBars[i-1].value));
       assert.equal(ascendingBars.length,initialBars.length);
-      assert(await page.locator('#history td:nth-child(2) .position-track[data-direction="asc"]').count()>0);
-      assert(await page.locator('#history td:nth-child(5) .position-track[data-direction="desc"]').count()>0);
+      assert(await page.locator('#history td:nth-child(4) .position-track[data-direction="asc"]').count()>0);
+      assert.equal(await page.locator('#history td:nth-child(5) .position-track').count(),0);
       await page.locator('#direction').selectOption('desc');
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('direction')==='desc');
       const rows=page.locator('#ranking tr'),header=page.locator('table').filter({has:page.locator('#ranking')}).locator('thead th').nth(2);
