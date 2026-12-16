@@ -5,6 +5,7 @@ on:
     paths:
       - '**.html'
       - 'shared-ui.*'
+      - 'national-pattern.js'
       - 'scripts/browser-audit.cjs'
       - 'scripts/robust-question-patterns.cjs'
       - 'scripts/ceiling-effects.cjs'
@@ -16,6 +17,7 @@ on:
     paths:
       - '**.html'
       - 'shared-ui.*'
+      - 'national-pattern.js'
       - 'scripts/browser-audit.cjs'
       - 'scripts/robust-question-patterns.cjs'
       - 'scripts/ceiling-effects.cjs'
@@ -97,7 +99,7 @@ jobs:
       - if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p public
-          cp *.html shared-ui.css shared-ui.js public/
+          cp *.html shared-ui.css shared-ui.js national-pattern.js public/
           cp -r site-data public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
