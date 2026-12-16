@@ -64,4 +64,8 @@ jobs:
           name: citizen-survey-site
           path: |
             '*.html'
+            shared-ui.css
+            shared-ui.js
+            national-pattern.js
             site-data/
+
