@@ -16,14 +16,26 @@ function evaluate(l,n,t){
  return {key:'green',reason:'match'};
 }
 function classify(l,n,t){return evaluate(l,n,t).key}
-const names={green:'Överensstämmer',yellow:'Delvis överensstämmande',red:'Motstridig punktskattning',missing:'Underlag saknas',unclear:'Otydlig riktning'};
-const reasons={missing:'Minst en direkt andel eller marginal saknas','national-unclear':'Rikets huvudkontrast har ett spann som innehåller noll','local-zero':'Lokal huvudkontrast är noll',opposite:'Huvudkontrasterna har motsatt punktriktning','other-direction':'Minst en annan nationellt tydlig gruppkontrast har avvikande lokal punktriktning',size:'Huvudkontrasternas storlek skiljer sig mer än toleransen',match:'Samma huvudriktning och storlek inom toleransen; ingen avvikande nationellt tydlig gruppkontrast'};
 function matches(k,filter){return !filter||k===filter||filter==='grey'&&['missing','unclear'].includes(k)}
+// Short, plain-language explanations; numerical details remain available in the method section and audit.
+function tooltip(l,n,t,{temporal=false}={}){
+ const {key,reason}=evaluate(l,n,t),subject=temporal?'Förändringen':'Skillnaden';
+ const messages={
+  match:subject+' går åt samma håll och är ungefär lika stor som i riket.',
+  size:subject+' går åt samma håll som i riket, men är '+(valid(l[0])&&valid(n[0])&&Math.abs(l[0][0])>Math.abs(n[0][0])?'större':'mindre')+' här.',
+  'other-direction':'Mönstret mellan grupperna liknar delvis rikets, men vissa skillnader avviker.',
+  opposite:subject+' går åt motsatt håll jämfört med riket.',
+  'national-unclear':temporal?'Det är oklart om det har skett en förändring i riket.':'Det är oklart om det finns en skillnad i riket.',
+  'local-zero':temporal?'Ingen förändring syns här, även om en förändring syns i riket.':'Ingen skillnad syns här, även om en skillnad syns i riket.',
+  missing:'Det finns för lite underlag för att jämföra med riket.'
+ };
+ const uncertain=['green','yellow','red'].includes(key)&&valid(l[0])&&Math.abs(l[0][0])<=l[0][1]+eps;
+ return messages[reason]+(uncertain?' Resultatet här är osäkert.':'');
+}
 function cell(td,l,n,t,meta={}){
- const {key:k,reason,conflicts}=evaluate(l,n,t),f=x=>valid(x)?x[0].toFixed(2)+' ± '+x[1].toFixed(2)+' pe':'saknas';
- const label=[meta.context,names[k],reasons[reason]+(conflicts&&meta.labels?' ('+conflicts.map(i=>meta.labels[i]).join(', ')+')':''),meta.labels?.[0],'Lokal: '+f(l[0]),'Riket: '+f(n[0]),'Tolerans: '+t+' pe','Lokal riktning: '+(!valid(l[0])?'underlag saknas':Math.abs(l[0][0])>l[0][1]+eps?'tydlig':'osäker'),'± är konservativt spann, inte KI för differensen.'].filter(Boolean).join(' | ');
+ const {key:k,reason}=evaluate(l,n,t),label=tooltip(l,n,t,meta);
  const s=document.createElement('span');s.tabIndex=0;s.title=label;s.setAttribute('aria-label',label);s.textContent={green:'✓',yellow:'!',red:'×',missing:'–',unclear:'–'}[k];s.style.cssText='display:inline-block;font-weight:bold;font-size:20px;color:'+({green:'#287548',yellow:'#926600',red:'#b13e36',missing:'#69727a',unclear:'#69727a'}[k]);
  Object.assign(td.dataset,{pattern:k,patternReason:reason,localContrasts:JSON.stringify(l),nationalContrasts:JSON.stringify(n),sortValue:String(['green','yellow','red','unclear','missing'].indexOf(k))});td.append(s)
 }
-root.NationalPattern={contrasts,classify,evaluate,cell,pairLabels,matches};
+root.NationalPattern={contrasts,classify,evaluate,cell,pairLabels,matches,tooltip};
 })(globalThis);

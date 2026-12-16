@@ -52,7 +52,17 @@ function unit(){
   [[[10,2],[-2,1],[12,1]],[[10,2],[4,1],[6,1]],5,'yellow','other-direction'],
   [[[10,2],[-2,1],[12,1]],[[10,2],[1,1],[9,1]],5,'green','match']
  ];
- for(const [l,n,t,k,reason] of cases){assert.equal(NP.classify(l,n,t),k);assert.equal(NP.evaluate(l,n,t).reason,reason)}
+ for(const [l,n,t,k,reason] of cases){
+  assert.equal(NP.classify(l,n,t),k);assert.equal(NP.evaluate(l,n,t).reason,reason);
+  for(const temporal of [false,true]){
+   const label=NP.tooltip(l,n,t,{temporal});
+   assert(label.length<=180&&label.endsWith('.')&&(label.match(/\./g)||[]).length<=2,label);
+   assert(!/kontrast|punktskattning|marginal|tolerans|\bKI\b|\bpe\b|±/i.test(label),label);
+  }
+ }
+ assert.equal(NP.tooltip([[4,9]],[[4,1]],5),'Skillnaden går åt samma håll och är ungefär lika stor som i riket. Resultatet här är osäkert.');
+ assert.equal(NP.tooltip([[9,1]],[[4,1]],2),'Skillnaden går åt samma håll som i riket, men är större här.');
+ assert.equal(NP.tooltip([[4,1]],[[9,1]],2,{temporal:true}),'Förändringen går åt samma håll som i riket, men är mindre här.');
  for(const codes of Object.values(groups)){
   const cube={backgrounds:codes,regions:{r:{result:codes.map((_,i)=>10+i*5),uncertainty:codes.map(()=>1),provenance:codes.map(()=> 'SCB')}}};
   assert.deepEqual(NP.contrasts(cube,'r',codes),cross(cube,'r',codes));
@@ -132,7 +142,7 @@ async function browser(){
     const actual=await page.locator('#rows tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>{
      const td=row.querySelector('td[data-pattern]');
      if(!td)return [row.dataset.question,null];
-     const icon=td.querySelector('span');if(!icon?.getAttribute('aria-label')||icon.tabIndex!==0||!td.dataset.patternReason)throw Error('Missing accessible explanation');
+     const icon=td.querySelector('span');if(!icon?.getAttribute('aria-label')||icon.title!==icon.getAttribute('aria-label')||icon.tabIndex!==0||!td.dataset.patternReason||icon.title.length>180||(icon.title.match(/\./g)||[]).length>2)throw Error('Missing or too long accessible explanation');
      return [row.dataset.question,{l:JSON.parse(td.dataset.localContrasts),n:JSON.parse(td.dataset.nationalContrasts),cls:td.dataset.pattern}];
     })));
     assert.deepEqual(actual,exp,name+' '+JSON.stringify(state));

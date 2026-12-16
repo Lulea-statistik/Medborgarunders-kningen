@@ -60,7 +60,9 @@ async function check(page,catalog,bundle,params){
  }
  const actual=await page.locator('#rows tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>{
   const td=row.querySelector('td[data-pattern]'),d=td.dataset,f=x=>x===''?null:Number(x);
-  if(!td.querySelector('span').getAttribute('aria-label').includes((d.patternFrom||'saknas')+' → '+(d.patternTo||'saknas')))throw Error('Missing matching years in icon');
+  const icon=td.querySelector('span'),label=icon.getAttribute('aria-label');
+  if(d.patternFrom&&d.patternTo&&d.patternFrom!==d.patternTo&&!label.startsWith(d.patternFrom+' → '+d.patternTo+': '))throw Error('Missing matching years in icon');
+  if(icon.title!==label||label.length>200||(label.match(/\./g)||[]).length>2)throw Error('Long or inconsistent icon explanation');
   return [row.dataset.question,{from:d.patternFrom,to:d.patternTo,local:f(d.patternLocal),national:f(d.patternNational),cls:d.pattern}];
  })));
  assert.deepEqual(actual,expectedRows,JSON.stringify(params));
