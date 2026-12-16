@@ -8,6 +8,8 @@ on:
       - 'national-pattern.js'
       - 'scripts/browser-audit.cjs'
       - 'scripts/time-national-audit.cjs'
+      - 'scripts/national-pattern-final-audit.cjs'
+      - 'scripts/stage_site.sh'
       - 'scripts/robust-question-patterns.cjs'
       - 'scripts/ceiling-effects.cjs'
       - 'scripts/build-question-character.cjs'
@@ -21,6 +23,8 @@ on:
       - 'national-pattern.js'
       - 'scripts/browser-audit.cjs'
       - 'scripts/time-national-audit.cjs'
+      - 'scripts/national-pattern-final-audit.cjs'
+      - 'scripts/stage_site.sh'
       - 'scripts/robust-question-patterns.cjs'
       - 'scripts/ceiling-effects.cjs'
       - 'scripts/build-question-character.cjs'
@@ -80,6 +84,7 @@ jobs:
           node scripts/robust-question-patterns.cjs
           node scripts/ceiling-effects.cjs
           node scripts/build-question-character.cjs
+          node scripts/national-pattern-final-audit.cjs --numeric
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           mkdir -p audit/screenshots
@@ -94,17 +99,14 @@ jobs:
           if ! curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/index.html > /dev/null; then cat audit/server.log; exit 1; fi
           node scripts/browser-audit.cjs
           node scripts/time-national-audit.cjs
+          node scripts/national-pattern-final-audit.cjs --browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: publication-audit
           path: audit/
       - if: github.ref == 'refs/heads/main'
-        run: |
-          mkdir -p public
-          cp *.html shared-ui.css shared-ui.js national-pattern.js public/
-          cp -r site-data public/
-          touch public/.nojekyll
+        run: bash scripts/stage_site.sh
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -119,4 +121,5 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+
 
