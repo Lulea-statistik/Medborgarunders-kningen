@@ -1,0 +1,61 @@
+name: Audit national pattern sensitivity
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/national_pattern_audit.py'
+      - '.github/workflows/audit-national-pattern.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    # Use a stable Playwright-compatible LTS image; ubuntu-latest moved to 26.04.
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OFFLINE_DATA: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: archive
+        run: |
+          tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("survey-data-"))][0].tagName // empty')
+          echo "exists=$([[ -n "$tag" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$tag" ]]; then bash scripts/restore_data.sh raw; fi
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: scb-data
+          run-id: 47117588182
+          github-token: ${{ github.token }}
+          path: data
+      - uses: actions/download-artifact@v4
+        if: steps.archive.outputs.exists == 'false'
+        with:
+          name: github-pages
+          run-id: 47876195769
+          github-token: ${{ github.token }}
+          path: bootstrap-pages
+      - if: steps.archive.outputs.exists == 'false'
+        run: |
+          tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
+          cp bootstrap-pages/site-data/population.json data/population-cache.json
+      - run: |
+          python scripts/validate.py --offline
+          python scripts/build_site.py
+          python scripts/statistics_audit.py
+          python scripts/lulea_findings.py
+          node scripts/robust-question-patterns.cjs
+          node scripts/ceiling-effects.cjs
+          node scripts/build-question-character.cjs
+      - run: python scripts/national_pattern_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: national-pattern-sensitivity
+          path: audit/national-pattern-sensitivity.json
