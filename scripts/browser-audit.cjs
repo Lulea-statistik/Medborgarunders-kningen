@@ -396,6 +396,13 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('theme')==='TAB4470',{},{timeout:180000});
    await snapshot('theme_change');
    assert.equal(await page.locator('#region').inputValue(),'2580');
+   if(['gender.html','income.html'].includes(name)){
+      assert(await page.locator('#nationalHead').isVisible());
+      assert.equal(await page.locator('#tolerance').inputValue(),'5');
+      assert.equal(await page.locator('#rows td[data-pattern]').count(),await page.locator('#rows tr').count());
+      const checks=await page.evaluate(()=>[NationalPattern.classify([[5,20]],[[5,1]],2),NationalPattern.classify([[-5,20]],[[5,1]],2),NationalPattern.classify([[5,1]],[[5,5]],2),NationalPattern.classify([null],[[5,1]],2),NationalPattern.classify([[5,1]],[[9,1]],2),NationalPattern.classify([[5,1]],[[9,1]],5)]);
+      assert.deepEqual(checks,['green','red','unclear','missing','yellow','green']);
+   }
    const intervalGroups={'gender.html':['000','020','010'],'age.html':['000','030','040','050','060'],'income.html':['000','170','180','190'],'locality.html':['000','100','110','120']};
    if(intervalGroups[name]){
       const selected=await page.evaluate(()=>Object.fromEntries(['region','year','question'].map(k=>[k,document.getElementById(k).value])));
