@@ -35,7 +35,7 @@ function expected(catalog,bundle,region,end,period,mode,tolerance,filter){
   const observed=s.filter(x=>valid(x.v)),eligible=period==='question'?observed:s.filter(x=>participating.includes(x.year));
   const b=eligible.at(-1),a=mode==='long'?eligible[0]:mode==='previous'?eligible.at(-2):s.find(x=>b&&Number(x.year)===Number(b.year)-1);
   const from=a?.year||'',to=b?.year||'';
-  const difference=(x,y)=>!/korruption/i.test(catalog.questions[k].label)&&x&&y&&x.year!==y.year&&[x.v,x.u,y.v,y.u].every(valid)&&x.u>=0&&y.u>=0?{d:y.v-x.v,u:x.u+y.u}:null;
+  const difference=(x,y)=>!/korruption/i.test(catalog.questions[k].scb_label??catalog.questions[k].label)&&x&&y&&x.year!==y.year&&[x.v,x.u,y.v,y.u].every(valid)&&x.u>=0&&y.u>=0?{d:y.v-x.v,u:x.u+y.u}:null;
   const local=difference(a,b),national=difference(n[k].find(x=>x.year===from),n[k].find(x=>x.year===to));
   let cls='missing';
   if(local&&national){
@@ -77,7 +77,7 @@ function unit(){
   const exp=expected(fixture,mockBundle,region,'2025',period,mode,tolerance,'');
   for(const [k,q] of Object.entries(fixture.questions)){
    const series=r=>fixture.years.map(year=>{const row=mockBundle(r,year)[q.files[year]].regions[r];return {year,v:row.result[0],u:row.uncertainty[0]}});
-   const excluded=/korruption/i.test(q.label),comp=core.compare(series(region),fixture.years,period,excluded),p=core.timePattern({...comp,excluded},mode,series('00'));
+   const excluded=/korruption/i.test(q.scb_label??q.label),comp=core.compare(series(region),fixture.years,period,excluded),p=core.timePattern({...comp,excluded},mode,series('00'));
    assert.deepEqual({from:p.from,to:p.to,local:p.l[0]?.[0]??null,national:p.n[0]?.[0]??null,cls:NationalPattern.classify(p.l,p.n,tolerance)},exp[k]);
   }
  }

@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - scripts/build_site.py
+      - scripts/kolada_question_labels.py
+      - scripts/test_kolada_question_labels.py
+      - config/kolada-question-labels.json
       - .github/workflows/build-site.yml
 permissions:
   contents: read
@@ -45,7 +48,9 @@ jobs:
         run: |
           tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
           cp bootstrap-pages/site-data/population.json data/population-cache.json
-      - run: python scripts/build_site.py
+      - run: |
+          python scripts/test_kolada_question_labels.py
+          python scripts/build_site.py
       - run: |
           node scripts/robust-question-patterns.cjs
           node scripts/ceiling-effects.cjs

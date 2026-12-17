@@ -131,14 +131,15 @@ main>section{scroll-margin-top:12px}main>section>h2{border-bottom:2px solid #e5e
 <script>
 'use strict';
 const $=id=>document.getElementById(id),R='2580',finite=Number.isFinite,fmt=v=>finite(v)?v.toLocaleString('sv-SE',{maximumFractionDigits:1}):'–',signed=v=>finite(v)?(v>0?'+':'')+fmt(v):'–';
-const keys=['TAB5878:1240','TAB5870:1100','TAB5879:470','TAB5874:1200','TAB5876:1220','TAB4470:020','TAB4470:040'], titles=['Rekommendera andra att flytta hit','Vara den man är och leva som man vill','Lokalt kultur- och nöjesliv','Tillit till människor','Kommunens verksamheter','Grundskolan','Äldreomsorgen'];
+const keys=['TAB5878:1240','TAB5870:1100','TAB5879:470','TAB5874:1200','TAB5876:1220','TAB4470:020','TAB4470:040'];
+let titles=[];
 let cat,years,latest,comparisonYear,calendarYear,all,findings,population,seq=0;
 const cache=new Map();
 async function load(path){if(!cache.has(path))cache.set(path,fetch('site-data/'+path,{cache:'no-cache',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status+' – '+path);return r.json()}).catch(e=>{cache.delete(path);throw e}));return cache.get(path)}
 // A reviewed aggregate-only export may be inserted here in a separate approved commit.
 // Never include workbook bytes, cell references, sheet names or additional questions.
 function median(a){const s=a.filter(finite).sort((a,b)=>a-b);return s.length?(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2:null}
-function eligible(q){return q&&!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.label)}
+function eligible(q){return q&&!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.scb_label??q.label)}
 function label(k){const i=keys.indexOf(k),q=cat.questions[k];return i>=0?titles[i]:q?cat.tables[q.table]+' – '+q.label:k}
 function link(k,from){const a=document.createElement('a');a.textContent=label(k);a.href='trends.html?'+new URLSearchParams({region:R,theme:cat.questions[k].table,question:k,from,to:latest});return a}
 function node(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;return e}
@@ -461,6 +462,7 @@ async function reportFindings(){
 }
 (async()=>{
  cat=await load('catalog.json');
+ titles=keys.map(k=>cat.questions?.[k]?.label??k);
  if(!cat.summary_available||!cat.uncertainty_available||!cat.questions||!Array.isArray(cat.years))throw Error('Äldre eller ofullständigt datapaket. Publicera om webbplatsen.');
  calendarYear=Number(new Intl.DateTimeFormat('sv-SE',{year:'numeric',timeZone:'Europe/Stockholm'}).format(new Date()));
  years=[...new Set(cat.years.map(String))].filter(y=>/^\d{4}$/.test(y)&&Number(y)<=calendarYear).sort((a,b)=>Number(a)-Number(b));
@@ -471,4 +473,4 @@ async function reportFindings(){
  all=Object.fromEntries(await Promise.all(years.map(async y=>[y,await load('summary/'+y+'.json')])));
  [findings,population]=await Promise.all([reportFindings(),load('population.json')]);render()
 })().catch(e=>text('status','Rapporten kunde inte laddas: '+e.message));
-</script><script src="shared-ui.js?v=67"></script></body></html>
+</script><script src="shared-ui.js?v=68"></script></body></html>

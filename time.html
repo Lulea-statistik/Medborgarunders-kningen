@@ -73,7 +73,7 @@ async function render(){const token=++seq,p=Object.fromEntries(['region','year',
  const nationalMissing=[];
  const [bundles,nationalBundles]=await Promise.all([Promise.all(years.map(y=>load('regions/'+p.region+'/'+y+'.json'))),showNational?Promise.all(years.map(y=>load('regions/00/'+y+'.json').catch(()=>{nationalMissing.push(y);return null}))):Promise.resolve([])]);if(token!==seq)return;
  const tolerance=Number(p.tolerance);
- const all=Object.entries(cat.questions).map(([key,q])=>({key,q,excluded:/korruption/i.test(q.label),series:years.map((y,i)=>observation(bundles[i],q,y,p.region))}));
+ const all=Object.entries(cat.questions).map(([key,q])=>({key,q,excluded:/korruption/i.test(q.scb_label??q.label),series:years.map((y,i)=>observation(bundles[i],q,y,p.region))}));
  const participation=years.filter((y,i)=>all.some(r=>finite(r.series[i].v)));for(const r of all){
   Object.assign(r,compare(r.series,participation,p.periodMode,r.excluded));
   if(showNational){r.rik=timePattern(r,p.difference,years.map((y,i)=>observation(nationalBundles[i],r.q,y,'00')));r.rikClass=NationalPattern.classify(r.rik.l,r.rik.n,tolerance)}
@@ -88,4 +88,4 @@ async function render(){const token=++seq,p=Object.fromEntries(['region','year',
 for(const [id,section] of [['focus','detail'],['historyFocus','historySection']])$(id).onclick=()=>document.fullscreenElement?document.exitFullscreen():$(section).requestFullscreen();
 function run(){render().catch(e=>{$('status').textContent='Data kunde inte laddas: '+e.message;$('intervalChart').replaceChildren();$('intervalQuestion').textContent='Data kunde inte laddas';$('intervalCounts').textContent=''})}
 (async()=>{cat=await load('catalog.json');const p=new URLSearchParams(location.search);opts('region',Object.fromEntries(Object.entries(cat.regions).filter(([r])=>selectableRegion(r))),p.get('region')||'2580');opts('year',Object.fromEntries(cat.years.map(y=>[y,y])),p.get('year')||(cat.years.at(-1)));opts('theme',{'':'Samtliga ämnen',...cat.tables},p.get('theme')||'');questions(p.get('question'));for(const id of ['periodMode','difference','sort','tolerance','nationalFilter'])if([...$(id).options].some(o=>o.value===p.get(id)))$(id).value=p.get(id);$('theme').onchange=()=>{questions();run()};for(const id of ['region','year','question','periodMode','difference','sort','tolerance','nationalFilter'])$(id).onchange=run;run()})().catch(e=>{$('status').textContent=e.message});
-</script><script src="shared-ui.js?v=66"></script></body></html>
+</script><script src="shared-ui.js?v=68"></script></body></html>

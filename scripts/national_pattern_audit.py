@@ -65,7 +65,7 @@ for r in cat["regions"]:
                     vals=[get(bundle,q,y,region,b) for b in bs]
                     return [contrast(vals[i],vals[j]) for i,j in pairs]
                 record(kind,r,y,cs(local[y],r),cs(national[y],"00"))
-        if len(participation)<2 or "korruption" in q["label"].lower(): continue
+        if len(participation)<2 or "korruption" in q.get("scb_label", q["label"]).lower(): continue
         last=participation[-1]
         for kind,first in [("time_long",participation[0]),("time_previous",participation[-2]),("time_calendar",str(int(last)-1))]:
             if first not in years: continue

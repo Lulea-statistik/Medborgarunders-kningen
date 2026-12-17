@@ -96,7 +96,7 @@ function numeric(){
   const bundles=years.map(y=>load(r,y)),local=new Map(qs.map(([k,q])=>{const cs=cubes(bundles,q);return [k,{cs,series:series(cs,r)}]}));
   const participation=years.filter((y,i)=>[...local.values()].some(x=>finite(x.series[i].v)));
   for(const [k,q] of qs){
-   const L=local.get(k),N=refs.get(k),excluded=/korruption/i.test(q.label);
+   const L=local.get(k),N=refs.get(k),excluded=/korruption/i.test(q.scb_label??q.label);
    for(let i=0;i<years.length;i++){
     const y=years[i],lc=L.cs[i],nc=N.cs[i];
     for(const [name,codes] of Object.entries(groups)){

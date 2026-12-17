@@ -20,7 +20,7 @@ def main():
     persistent=[]
     themes=collections.defaultdict(list)
     for k,q in cat["questions"].items():
-        if "korruption" in q["label"].lower(): continue
+        if "korruption" in q.get("scb_label", q["label"]).lower(): continue
         gaps=[]
         for y in years:
             x=summaries[y].get(k,{})
