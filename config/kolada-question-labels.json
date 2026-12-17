@@ -1,0 +1,2121 @@
+{
+  "schema_version": 1,
+  "source": "https://api.kolada.se/v3",
+  "metadata_retrieved_utc": "2026-12-17T07:34:51.642637+00:00",
+  "audit_url": "https://github.com/Lulea-statistik/Medborgarunders-kningen/actions/runs/50001736370",
+  "scb_archive": "survey-data-49813649050-1",
+  "review": "Manuellt granskad frågeidentitet och svarsriktning samt unik exakt numerisk match i urvalet. Endast visningsnamnet ersätts.",
+  "questions": {
+    "TAB4470:010": {
+      "scb_label": "förskolan",
+      "status": "verified",
+      "kolada_id": "N00530",
+      "kolada_title": "Medborgarundersökningen - Förskolan fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB4470:020": {
+      "scb_label": "grundskolan",
+      "status": "verified",
+      "kolada_id": "N00531",
+      "kolada_title": "Medborgarundersökningen - Grundskolan fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB4470:030": {
+      "scb_label": "gymnasieskolan",
+      "status": "verified",
+      "kolada_id": "N00532",
+      "kolada_title": "Medborgarundersökningen - Gymnasieskolan fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 90,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB4470:040": {
+      "scb_label": "äldreomsorgen",
+      "status": "verified",
+      "kolada_id": "N00533",
+      "kolada_title": "Medborgarundersökningen - Äldreomsorgen fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB4470:050": {
+      "scb_label": "kommunala vuxenutbildningen",
+      "status": "verified",
+      "kolada_id": "N00534",
+      "kolada_title": "Medborgarundersökningen - Kommunala vuxenutbildningen fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 86,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB4470:060": {
+      "scb_label": "kommunens verksamhet för personer med funktionsnedsättning",
+      "status": "verified",
+      "kolada_id": "N00535",
+      "kolada_title": "Medborgarundersökningen - Kommunens verksamhet för personer med funktionsnedsättning fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 90,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB4470:070": {
+      "scb_label": "socialtjänstens stöd och hjälp till utsatta personer",
+      "status": "verified",
+      "kolada_id": "N00536",
+      "kolada_title": "Medborgarundersökningen - Socialtjänstens stöd och hjälp till utsatta personer fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 91,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:100": {
+      "scb_label": "att det är tyst och lugnt",
+      "status": "verified",
+      "kolada_id": "N00544",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - tyst och lugnt, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:110": {
+      "scb_label": "att det finns platser för barn att leka på",
+      "status": "verified",
+      "kolada_id": "N00545",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - platser för barn att leka på, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:120": {
+      "scb_label": "närhet till naturen, inkl. parker",
+      "status": "verified",
+      "kolada_id": "N00546",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - närhet till natur inkl. parker, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:130": {
+      "scb_label": "närhet till livsmedelsaffärer",
+      "status": "verified",
+      "kolada_id": "N00547",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - närhet till livsmedelsaffär, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:140": {
+      "scb_label": "närhet till skola och barnomsorg",
+      "status": "verified",
+      "kolada_id": "N00548",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - närhet till skola och barnomsorg, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:150": {
+      "scb_label": "närhet till hälso- och sjukvård",
+      "status": "verified",
+      "kolada_id": "N00549",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - närhet till hälso- och sjukvård, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:160": {
+      "scb_label": "förbindelser med kollektivtrafik",
+      "status": "verified",
+      "kolada_id": "N00550",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - förbindelser med kollektivtrafik, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:170": {
+      "scb_label": "att det finns parkeringsmöjligheter",
+      "status": "verified",
+      "kolada_id": "N00551",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - finns parkeringsmöjligheter, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:180": {
+      "scb_label": "att det är begränsad biltrafik",
+      "status": "verified",
+      "kolada_id": "N00552",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - begränsad biltrafik, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5846:190": {
+      "scb_label": "att det är en blandning av människor från olika kulturer eller bakgrund",
+      "status": "verified",
+      "kolada_id": "N00553",
+      "kolada_title": "Medborgarundersökningen - Viktigt i boendemiljön - blandning av människor från olika kulturer eller bakgrund, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5847:200": {
+      "scb_label": "att ha ett arbete inom rimligt avstånd från där man bor?",
+      "status": "verified",
+      "kolada_id": "N00556",
+      "kolada_title": "Medborgarundersökningen - Bra möjlighet för kommunens invånare att ha ett arbete inom rimligt avstånd från bostaden, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5847:210": {
+      "scb_label": "att kunna bo kvar i kommunen samtidigt som man genomför eftergymnasiala studier? (t.ex. högskola, universitet, yrkeshögskola etc.)",
+      "status": "verified",
+      "kolada_id": "N00557",
+      "kolada_title": "Medborgarundersökningen - Bra möjlighet för kommunens invånare att bo kvar i kommunen och genomföra eftergymnasiala studier, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1000": {
+      "scb_label": "hämtningen av hushållsavfall",
+      "status": "verified",
+      "kolada_id": "N00632",
+      "kolada_title": "Medborgarundersökningen - Hämtningen av hushållsavfall fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1010": {
+      "scb_label": "utbudet av platser för förpacknings-återvinning i närheten till där du bor",
+      "status": "verified",
+      "kolada_id": "N00633",
+      "kolada_title": "Medborgarundersökningen - Utbudet av platser för förpackningsåtervinning är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1020": {
+      "scb_label": "utbudet av återvinningscentraler i din kommun, där du kan lämna in farligt avfall, grovsopor och elektronik.",
+      "status": "verified",
+      "kolada_id": "N00634",
+      "kolada_title": "Medborgarundersökningen - Utbudet av återvinningscentraler i kommunen är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1030": {
+      "scb_label": "möjligheten att kunna återvinna avfall utan att behöva transportera bort det med bil eller annat motordrivet fordon",
+      "status": "verified",
+      "kolada_id": "N00635",
+      "kolada_title": "Medborgarundersökningen - Möjligheten att återvinna avfall utan transport med bil  är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1040": {
+      "scb_label": "kommunens arbete för att minska sin egen miljö- och klimatpåverkan i sina verksamheter",
+      "status": "verified",
+      "kolada_id": "N00636",
+      "kolada_title": "Medborgarundersökningen - Kommunens arbete för att minska miljö- och klimatpåverkan i egna verksamheter är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1050": {
+      "scb_label": "kommunens information om vad du kan  göra för att minska din miljö- och klimatpåverkan",
+      "status": "verified",
+      "kolada_id": "N00637",
+      "kolada_title": "Medborgarundersökningen - Information från kommunen om vad enskilda kan göra för att minska sin miljö- klimatpåverkan fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5858:1060": {
+      "scb_label": "kommunens arbete för att säkerställa tillgången till dricksvatten",
+      "status": "verified",
+      "kolada_id": "N00638",
+      "kolada_title": "Medborgarundersökningen - Kommunens arbete för att säkerställa tillgången till dricksvatten är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5859:920": {
+      "scb_label": "tjänstepersonen vid kommunen?",
+      "status": "verified",
+      "kolada_id": "N00640",
+      "kolada_title": "Medborgarundersökningen - Bra bemötande vid kontakt med tjänsteperson i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5859:930": {
+      "scb_label": "politikern i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00641",
+      "kolada_title": "Medborgarundersökningen - Bra bemötande vid kontakt med politiker i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 77,
+        "regions": 16,
+        "years": [
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5867:940": {
+      "scb_label": "det fungerar att få svar på dina frågor om kommunen och dess verksamheter?",
+      "status": "verified",
+      "kolada_id": "N00647",
+      "kolada_title": "Medborgarundersökningen - Att få svar på frågor till kommunen fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5868:950": {
+      "scb_label": "möjligheterna som kommunens invånare har att påverka inom de kommunala verksamheterna? (t.ex. genom brukarråd, föräldraråd)",
+      "status": "verified",
+      "kolada_id": "N00649",
+      "kolada_title": "Medborgarundersökningen - Möjlighet att påverka inom de kommunala verksamheterna fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5868:960": {
+      "scb_label": "möjligheterna som kommunens invånare har att påverka innehållet i politiska beslut?",
+      "status": "verified",
+      "kolada_id": "N00650",
+      "kolada_title": "Medborgarundersökningen - Möjlighet att påverka politiska beslut i kommunen fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5868:970": {
+      "scb_label": "möjligheterna som kommunens invånare har att delta aktivt i arbetet med utveckling av kommunen? (t.ex. medborgardialoger, samråd)",
+      "status": "verified",
+      "kolada_id": "N00651",
+      "kolada_title": "Medborgarundersökningen - Möjlighet att delta aktivt i arbetet med att utveckla kommunen fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5869:980": {
+      "scb_label": "kommunen informerar vid större förändringar i kommunen? (t.ex. stadsplanering, byggnationer)",
+      "status": "verified",
+      "kolada_id": "N00652",
+      "kolada_title": "Medborgarundersökningen - Kommunens information kring större förändringar fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5870:1100": {
+      "scb_label": "vara den du är och leva ditt liv som du vill i din kommun? t.ex. utifrån ålder, kön eller könstillhörighet, sexualitet, religion, etnicitet eller funktionsnedsättning",
+      "status": "verified",
+      "kolada_id": "N00656",
+      "kolada_title": "Medborgarundersökningen - Möjlighet att vara den man är och leva det liv man vill leva, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5860:1070": {
+      "scb_label": "förbättra integration och delaktighet av människor i samhället?",
+      "status": "verified",
+      "kolada_id": "N00653",
+      "kolada_title": "Medborgarundersökningen - Kommunens arbete för att förbättra integration och delaktighet i samhället fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5860:1080": {
+      "scb_label": "förbättra toleransen för människors olikheter? t.ex. utifrån ålder, kön eller könstillhörighet, sexualitet, religion, etnicitet eller funktionsnedsättning.",
+      "status": "verified",
+      "kolada_id": "N00654",
+      "kolada_title": "Medborgarundersökningen - Kommunens arbete för att öka toleransen för människors olikheter fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5860:1090": {
+      "scb_label": "minska diskrimineringen i samhället?",
+      "status": "verified",
+      "kolada_id": "N00655",
+      "kolada_title": "Medborgarundersökningen - Kommunens arbete för att minska diskriminering fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1110": {
+      "scb_label": "kommunens politiker arbetar för kommunens bästa?",
+      "status": "verified",
+      "kolada_id": "N00657",
+      "kolada_title": "Medborgarundersökningen - Kommunens politiker upplevs arbeta för kommunens bästa, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1120": {
+      "scb_label": "kommunens politiker är ansvarstagande?",
+      "status": "verified",
+      "kolada_id": "N00658",
+      "kolada_title": "Medborgarundersökningen - Kommunens politiker upplevs som ansvarstagande, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1130": {
+      "scb_label": "kommunens politiker är lyhörda till invånarnas tankar och idéer kring kommunen och dess verksamheter?",
+      "status": "verified",
+      "kolada_id": "N00659",
+      "kolada_title": "Medborgarundersökningen - Kommunens politiker upplevs som lyhörda för idéer, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1140": {
+      "scb_label": "kommunens anställda arbetar för kommunens bästa?",
+      "status": "verified",
+      "kolada_id": "N00660",
+      "kolada_title": "Medborgarundersökningen - Kommunens anställda upplevs arbeta för kommunens bästa, andel(%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1150": {
+      "scb_label": "politiska beslut som fattas i kommunen är genomtänkta och genomarbetade?",
+      "status": "verified",
+      "kolada_id": "N00661",
+      "kolada_title": "Medborgarundersökningen - Beslut som fattas i kommunen upplevs som genomtänkta och genomarbetade, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1160": {
+      "scb_label": "det finns en transparens i hur politiska beslut fattas i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00662",
+      "kolada_title": "Medborgarundersökningen - Beslut som fattas i kommunen upplevs vara transparenta, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5871:1170": {
+      "scb_label": "det förekommer korruption inom kommunens verksamheter?",
+      "status": "unmatched",
+      "reason": "Äldre fråga om förekomst av korruption; ingen verifierad likvärdig Kolada-serie. Ska inte ersättas med frågan om att kommunen är fri från korruption."
+    },
+    "TAB5871:1171": {
+      "scb_label": "kommunens verksamheter är fria från korruption?",
+      "status": "verified",
+      "kolada_id": "N00646",
+      "kolada_title": "Medborgarundersökningen - Kommunens verksamheter är fria från korruption, andel(%)",
+      "comparison": {
+        "pairs": 77,
+        "regions": 16,
+        "years": [
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5873:1180": {
+      "scb_label": "kommunens politiker?",
+      "status": "verified",
+      "kolada_id": "N00664",
+      "kolada_title": "Medborgarundersökningen - Förtroende för kommunens politiker, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5873:1190": {
+      "scb_label": "politiker i riksdagen?",
+      "status": "verified",
+      "kolada_id": "N00665",
+      "kolada_title": "Medborgarundersökningen - Förtroende för riksdagens politiker, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5874:1200": {
+      "scb_label": "tycker du att man kan lita på människor?",
+      "status": "verified",
+      "kolada_id": "N00666",
+      "kolada_title": "Medborgarundersökningen - Man kan generellt lita på människor, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5875:1210": {
+      "scb_label": "din kommun som en plats att bo och leva på?",
+      "status": "verified",
+      "kolada_id": "N00667",
+      "kolada_title": "Medborgarundersökningen - Kommunen är en bra plats att bo och leva på, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5876:1220": {
+      "scb_label": "din kommun sköter sina olika verksamheter?",
+      "status": "verified",
+      "kolada_id": "N00668",
+      "kolada_title": "Medborgarundersökningen - Kommunen sköter sina olika verksamheter bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5877:1230": {
+      "scb_label": "invånarna i din kommun har möjlighet till insyn och inflytande över kommunens beslut och verksamheter?",
+      "status": "verified",
+      "kolada_id": "N00669",
+      "kolada_title": "Medborgarundersökningen - Invånarnas möjlighet till insyn och inflytande över kommunens beslut och verksamheter är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5878:1240": {
+      "scb_label": "rekommendera andra som inte bor här i kommunen att flytta hit?",
+      "status": "verified",
+      "kolada_id": "N00670",
+      "kolada_title": "Medborgarundersökningen - Kan rekommendera andra att flytta till kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5851:220": {
+      "scb_label": "tillgången till kommunal service utanför kommunens centralort, t.ex. skola, äldreomsorg, bibliotek.",
+      "status": "verified",
+      "kolada_id": "N00558",
+      "kolada_title": "Medborgarundersökningen - Bra tillgång till kommunal service utanför kommunens centralort, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5851:230": {
+      "scb_label": "tillgången till hälso- och sjukvård inom rimligt avstånd från din bostad, t.ex. apotek, vårdcentral.",
+      "status": "verified",
+      "kolada_id": "N00559",
+      "kolada_title": "Medborgarundersökningen - Bra tillgång till hälso- och sjukvård inom rimligt avstånd från bostaden, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5851:240": {
+      "scb_label": "utbudet av livsmedelsaffärer inom rimligt avstånd från din bostad.",
+      "status": "verified",
+      "kolada_id": "N00561",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av livsmedelsaffärer inom rimligt avstånd från bostaden, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5851:250": {
+      "scb_label": "utbudet av ställen att hämta paket på inom rimligt avstånd från din bostad, t.ex. varor du beställt på nätet.",
+      "status": "verified",
+      "kolada_id": "N00562",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av paketutlämningsställen inom rimligt avstånd från bostaden, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5789:260": {
+      "scb_label": "täcker internetuppkopplingen i din bostad det behov som du och ditt hushåll har?",
+      "status": "verified",
+      "kolada_id": "N00563",
+      "kolada_title": "Medborgarundersökningen - Internetuppkopplingen i bostaden täcker behoven i stort, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:300": {
+      "scb_label": "utbudet av gång- och cykelvägar i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00570",
+      "kolada_title": "Medborgarundersökningen - Utbudet av gång- och cykelvägar är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:310": {
+      "scb_label": "trafiksäkerheten på gång- och cykelvägar i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00571",
+      "kolada_title": "Medborgarundersökningen - Säkerheten på gång- och cykelvägar är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:320": {
+      "scb_label": "möjligheterna att på ett enkelt sätt använda kollektivtrafiken för dina vardagliga resor, t.ex. till arbete, skola eller annan sysselsättning?",
+      "status": "verified",
+      "kolada_id": "N00572",
+      "kolada_title": "Medborgarundersökningen - Möjligheterna att enkelt använda kollektivtrafik för vardagliga resor är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:330": {
+      "scb_label": "möjligheterna att på ett enkelt sätt använda kollektivtrafiken för att ta dig till dina fritidsaktiviteter?",
+      "status": "verified",
+      "kolada_id": "N00573",
+      "kolada_title": "Medborgarundersökningen - Möjligheterna att enkelt använda kollektivtrafik till fritidsaktiviteter är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:340": {
+      "scb_label": "möjligheterna att på ett enkelt sätt kunna göra längre resor från kommunen utan att använda bil?",
+      "status": "verified",
+      "kolada_id": "N00574",
+      "kolada_title": "Medborgarundersökningen - Möjligheterna att enkelt kunna göra längre resor från kommunen utan bil är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:350": {
+      "scb_label": "möjligheterna att på ett enkelt sätt kunna transportera sig med bil?",
+      "status": "verified",
+      "kolada_id": "N00575",
+      "kolada_title": "Medborgarundersökningen - Möjligheterna att enkelt kunna transportera sig med bil är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:360": {
+      "scb_label": "utbudet av laddningsstationer för elfordon i kommunen? (t.ex. för bil, cykel, moped etc.)",
+      "status": "verified",
+      "kolada_id": "N00576",
+      "kolada_title": "Medborgarundersökningen - Kommunens utbud av laddningsstationer för elfordon är bra, andel (%)",
+      "comparison": {
+        "pairs": 91,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:370": {
+      "scb_label": "utbudet av bilpooler i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00577",
+      "kolada_title": "Medborgarundersökningen - Utbudet av bilpooler i kommunen är bra, andel (%)",
+      "comparison": {
+        "pairs": 74,
+        "regions": 16,
+        "years": [
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5852:380": {
+      "scb_label": "utbudet av pendlarparkeringar i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00578",
+      "kolada_title": "Medborgarundersökningen - Utbudet av pendlarparkering i kommunen är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:400": {
+      "scb_label": "bibliotekens utbud när det gäller böcker och tidskrifter?",
+      "status": "verified",
+      "kolada_id": "N00586",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av böcker och tidskrifter i kommunens bibliotek, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:410": {
+      "scb_label": "bibliotekens digitala utbud när det gäller böcker och tidskrifter?",
+      "status": "verified",
+      "kolada_id": "N00587",
+      "kolada_title": "Medborgarundersökningen - Bra digitalt utbud av böcker och tidskrifter i kommunens bibliotek, andel (%)",
+      "comparison": {
+        "pairs": 89,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:420": {
+      "scb_label": "bibliotekens utbud av aktiviteter? ( t.ex. bokklubbar,  författarbesök, sagostunder, utbildning)",
+      "status": "verified",
+      "kolada_id": "N00588",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av bibliotekets aktiviteter (t.ex. bokklubbar, författarbesök, sagostunder, utbildning), andel (%)",
+      "comparison": {
+        "pairs": 83,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:430": {
+      "scb_label": "utbudet av caféer och restauranger i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00589",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av caféer och restauranger i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:440": {
+      "scb_label": "utbudet av lekplatser, parklekar etc. i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00590",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av lekplatser, parklekar etc. i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:450": {
+      "scb_label": "utbudet av ställen för unga att träffas på i kommunen? (t.ex. fritidsgårdar, ungdomsklubbar)",
+      "status": "verified",
+      "kolada_id": "N00591",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av ställen för unga att träffas på i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:460": {
+      "scb_label": "utbudet av ställen för äldre att träffas på i kommunen? (t.ex. träffpunkter)",
+      "status": "verified",
+      "kolada_id": "N00592",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av ställen (t.ex. träffpunkter) för äldre att träffas på i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:470": {
+      "scb_label": "det lokala kultur- och nöjeslivet i kommunen? (tex. konstutställning, teater, konserter etc.)",
+      "status": "verified",
+      "kolada_id": "N00593",
+      "kolada_title": "Medborgarundersökningen - Det lokala kultur- och nöjeslivet i kommunen är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5879:480": {
+      "scb_label": "kommunens arbete för att främja det lokala kulturlivet?",
+      "status": "verified",
+      "kolada_id": "N00594",
+      "kolada_title": "Medborgarundersökningen - Kommunens arbete för att främja det lokala kulturlivet är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5855:500": {
+      "scb_label": "öppettiderna vid kommunens idrotts- och motionsanläggningar? (inkl. badhus, ishallar etc.)",
+      "status": "verified",
+      "kolada_id": "N00595",
+      "kolada_title": "Medborgarundersökningen - Bra öppettider vid kommunens idrotts- och motionsanläggningar, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5855:510": {
+      "scb_label": "möjligheten för invånare att nyttja kommunens idrotts- och motions-anläggningar?",
+      "status": "verified",
+      "kolada_id": "N00596",
+      "kolada_title": "Medborgarundersökningen - Bra möjlighet att nyttja kommunens idrotts- och motions-anläggningar, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5855:520": {
+      "scb_label": "utbudet av belysta motionsspår  i kommunen? (t.ex. för löpning och skidåkning)",
+      "status": "verified",
+      "kolada_id": "N00597",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av belysta motionsspår i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5855:530": {
+      "scb_label": "utbudet av allmänna träningsplatser utomhus i kommunen? (t.ex. utegym)",
+      "status": "verified",
+      "kolada_id": "N00598",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av allmänna träningsplatser utomhus i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5855:540": {
+      "scb_label": "utbudet av friluftsområden i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00599",
+      "kolada_title": "Medborgarundersökningen - Bra utbud av friluftsområden i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:600": {
+      "scb_label": "skötsel av gator och vägar",
+      "status": "verified",
+      "kolada_id": "N00600",
+      "kolada_title": "Medborgarundersökningen - Skötsel av gator och vägar fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:610": {
+      "scb_label": "snöröjning av gator och vägar",
+      "status": "verified",
+      "kolada_id": "N00601",
+      "kolada_title": "Medborgarundersökningen - Snöröjning av gator och vägar fungerar bra i kommunen, andel  (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:620": {
+      "scb_label": "skötsel av gång- och cykelvägar",
+      "status": "verified",
+      "kolada_id": "N00602",
+      "kolada_title": "Medborgarundersökningen - Skötsel av gång- och cykelvägar fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:630": {
+      "scb_label": "snöröjning av gång- och cykelvägar",
+      "status": "verified",
+      "kolada_id": "N00603",
+      "kolada_title": "Medborgarundersökningen - Snöröjning av gång- och cykelvägar fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:640": {
+      "scb_label": "skötsel av kommunens idrotts- och motionsanläggningar, inkl. badhus, ishallar etc.",
+      "status": "verified",
+      "kolada_id": "N00604",
+      "kolada_title": "Medborgarundersökningen - Skötsel av kommunens idrotts- och motionsanläggningar fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:650": {
+      "scb_label": "skötsel av allmänna platser, t.ex. parker, torg, lekplatser",
+      "status": "verified",
+      "kolada_id": "N00605",
+      "kolada_title": "Medborgarundersökningen - Skötsel av allmänna platser fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:660": {
+      "scb_label": "skötsel av naturområden i kommunen",
+      "status": "verified",
+      "kolada_id": "N00606",
+      "kolada_title": "Medborgarundersökningen - Skötsel av naturområden i kommunen fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:670": {
+      "scb_label": "skötsel av badplatser i kommunen",
+      "status": "verified",
+      "kolada_id": "N00607",
+      "kolada_title": "Medborgarundersökningen - Skötsel av badplatser i kommunen fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:680": {
+      "scb_label": "åtgärder mot skadegörelse eller annan förstörelse som uppkommer, t.ex. klotter övergivna fordon",
+      "status": "verified",
+      "kolada_id": "N00608",
+      "kolada_title": "Medborgarundersökningen - Åtgärder mot skadegörelser eller annan förstörelse fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5856:690": {
+      "scb_label": "skötsel av byggnader där kommunen har verksamhet, t.ex. skolor, äldreboende",
+      "status": "verified",
+      "kolada_id": "N00609",
+      "kolada_title": "Medborgarundersökningen - Skötsel av byggnader där kommunen har verksamhet fungerar bra i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5857:700": {
+      "scb_label": "när det är mörkt ute?",
+      "status": "verified",
+      "kolada_id": "N00610",
+      "kolada_title": "Medborgarundersökningen - Trygg utomhus i området där du bor när det är mörkt ute, andel(%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5857:710": {
+      "scb_label": "när det är ljust ute?",
+      "status": "verified",
+      "kolada_id": "N00611",
+      "kolada_title": "Medborgarundersökningen - Trygg utomhus i området där du bor när det är ljust ute, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:720": {
+      "scb_label": "drabbas av inbrott i ditt hem?",
+      "status": "verified",
+      "kolada_id": "N00612",
+      "kolada_title": "Medborgarundersökningen - Låg oro för att drabbas av inbrott i hemmet, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:730": {
+      "scb_label": "utsättas för sexuella trakasserier eller liknande?",
+      "status": "verified",
+      "kolada_id": "N00613",
+      "kolada_title": "Medborgarundersökningen - Låg oro för att utsättas för sexuella trakasserier eller liknande, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:740": {
+      "scb_label": "bli utsatt för våldsbrott eller hot om våld?",
+      "status": "verified",
+      "kolada_id": "N00614",
+      "kolada_title": "Medborgarundersökningen - Låg oro för att bli utsatt för våldsbrott eller hot om våld, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:750": {
+      "scb_label": "bli utsatt för hot och trakasserier på nätet?",
+      "status": "verified",
+      "kolada_id": "N00615",
+      "kolada_title": "Medborgarundersökningen - Låg oro för att bli utsatt för hot och trakasserier på nätet, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:760": {
+      "scb_label": "bli utsatt för identitetsstöld?",
+      "status": "verified",
+      "kolada_id": "N00616",
+      "kolada_title": "Medborgarundersökningen - Låg oro för att bli utsatt för identitetsstöld, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:770": {
+      "scb_label": "det kommer ske en allvarlig samhälls-störning i kommunen? (t.ex. skogsbrand, översvämning)",
+      "status": "verified",
+      "kolada_id": "N00617",
+      "kolada_title": "Medborgarundersökningen - Låg oro att det kommer ske en allvarlig samhällsstörning i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5864:780": {
+      "scb_label": "det kommer ske en terrorhandling i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00618",
+      "kolada_title": "Medborgarundersökningen - Låg oro för att det kommer ske en terrorhandling i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5865:890": {
+      "scb_label": "räddningstjänsten fungerar i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00629",
+      "kolada_title": "Medborgarundersökningen - Räddningstjänsten i kommunen fungerar bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5865:900": {
+      "scb_label": "kommunen informerar vid samhällsstörningar? (t.ex. strömavbrott,  extremt väder, översvämning, problem med dricksvatten och avlopp)",
+      "status": "verified",
+      "kolada_id": "N00630",
+      "kolada_title": "Medborgarundersökningen - Kommunen informerar bra vid samhällsstörningar, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5866:910": {
+      "scb_label": "polisens närvaro i kommunen?",
+      "status": "verified",
+      "kolada_id": "N00631",
+      "kolada_title": "Medborgarundersökningen - Polisens närvaro i kommunen är bra, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:790": {
+      "scb_label": "personer eller gäng som bråkar eller stör",
+      "status": "verified",
+      "kolada_id": "N00619",
+      "kolada_title": "Medborgarundersökningen - Få problem med personer eller gäng som bråkar eller stör i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:800": {
+      "scb_label": "personer som är påverkade av alkohol eller narkotika",
+      "status": "verified",
+      "kolada_id": "N00620",
+      "kolada_title": "Medborgarundersökningen - Få problem med personer som är påverkade av alkohol eller narkotika i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:810": {
+      "scb_label": "narkotikahandel",
+      "status": "verified",
+      "kolada_id": "N00621",
+      "kolada_title": "Medborgarundersökningen - Få problem med narkotikahandel i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:820": {
+      "scb_label": "våldsbrott",
+      "status": "verified",
+      "kolada_id": "N00622",
+      "kolada_title": "Medborgarundersökningen - Få problem med våldsbrott i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:830": {
+      "scb_label": "inbrott eller stölder",
+      "status": "verified",
+      "kolada_id": "N00623",
+      "kolada_title": "Medborgarundersökningen - Få problem med inbrott eller stölder i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:840": {
+      "scb_label": "störande trafik med motorfordon",
+      "status": "verified",
+      "kolada_id": "N00624",
+      "kolada_title": "Medborgarundersökningen - Få problem med störande trafik med motorfordon i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:850": {
+      "scb_label": "hot och trakasserier på nätet",
+      "status": "verified",
+      "kolada_id": "N00625",
+      "kolada_title": "Medborgarundersökningen - Få problem med hot och trakasserier på nätet i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:860": {
+      "scb_label": "bristande eller trasig utomhusbelysning",
+      "status": "verified",
+      "kolada_id": "N00626",
+      "kolada_title": "Medborgarundersökningen - Få problem med bristande eller trasig utomhusbelysning i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:870": {
+      "scb_label": "skadegörelse eller klotter.",
+      "status": "verified",
+      "kolada_id": "N00627",
+      "kolada_title": "Medborgarundersökningen - Få problem med skadegörelse eller klotter i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    },
+    "TAB5872:880": {
+      "scb_label": "nedskräpning",
+      "status": "verified",
+      "kolada_id": "N00628",
+      "kolada_title": "Medborgarundersökningen - Få problem med nedskräpning i kommunen, andel (%)",
+      "comparison": {
+        "pairs": 92,
+        "regions": 16,
+        "years": [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026"
+        ],
+        "max_abs_pe": 0.0
+      }
+    }
+  }
+}

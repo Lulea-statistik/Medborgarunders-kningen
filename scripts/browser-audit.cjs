@@ -461,7 +461,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
       for(const row of visual){
         assert.equal(row.n,12);assert.equal(row.theme,catalog.questions[row.key].table);assert(row.color);
         const x=cur[row.key],v=x?.values[state.region]??null,old=prev[row.key]?.values[state.region]??null,med=x?.median??null;
-        const expected=[v,med,v!==null&&med!==null?v-med:null,v===null?null:1+Object.values(x.values).filter(z=>z>v).length,v!==null&&old!==null&&state.from!==state.year&&!/korruption/i.test(catalog.questions[row.key].label)?v-old:null];
+        const expected=[v,med,v!==null&&med!==null?v-med:null,v===null?null:1+Object.values(x.values).filter(z=>z>v).length,v!==null&&old!==null&&state.from!==state.year&&!/korruption/i.test(catalog.questions[row.key].scb_label??catalog.questions[row.key].label)?v-old:null];
         assert.deepEqual(row.values,expected.map(v=>v===null?null:String(v)));
         assert.deepEqual(row.profiles,expected.map(Number.isFinite));
       }
@@ -700,7 +700,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   const participation=years.filter((y,i)=>Object.values(series).some(s=>Number.isFinite(s[i].v)));
   const expected={};
   for(const [id,rs] of Object.entries(series)){
-   const obs=rs.filter(r=>Number.isFinite(r.v)),lookup=y=>rs.find(r=>r.year===y),first=mode==='municipality'?lookup(participation[0]):obs[0],last=mode==='municipality'?lookup(participation.at(-1)):obs.at(-1),prev=mode==='municipality'?lookup(participation.at(-2)):obs.at(-2),calendar=last?lookup(String(Number(last.year)-1)):null,excluded=/korruption/i.test(catalog.questions[id].label);
+   const obs=rs.filter(r=>Number.isFinite(r.v)),lookup=y=>rs.find(r=>r.year===y),first=mode==='municipality'?lookup(participation[0]):obs[0],last=mode==='municipality'?lookup(participation.at(-1)):obs.at(-1),prev=mode==='municipality'?lookup(participation.at(-2)):obs.at(-2),calendar=last?lookup(String(Number(last.year)-1)):null,excluded=/korruption/i.test(catalog.questions[id].scb_label??catalog.questions[id].label);
    const d=(a,b)=>!excluded&&a&&b&&a.year!==b.year&&Number.isFinite(a.v)&&Number.isFinite(b.v)?b.v-a.v:null;
    expected[id]={first:first?.year||'',last:last?.year||'',previous:prev?.year||'',long:d(first,last),prevDelta:d(prev,last),calendar:d(calendar,last)};
   }
@@ -710,7 +710,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
   const key=await page.locator('#question').inputValue(),hist=await page.locator('#historyRows tr').evaluateAll(es=>es.map(e=>({year:e.dataset.year,v:e.dataset.value===''?null:Number(e.dataset.value)})));
   assert.deepEqual(hist,series[key].map(r=>({year:r.year,v:r.v})));
   const points=await page.locator('#intervalChart g[data-role]').evaluateAll(es=>es.map(e=>({role:e.dataset.role,year:e.dataset.year,c:e.dataset.interval,v:e.querySelector('circle')?Number(e.querySelector('circle').dataset.value):null})));
-  const selected=expected[key],rs=series[key],ref=rs.find(r=>r.year===selected.last),excluded=/korruption/i.test(catalog.questions[key].label);
+  const selected=expected[key],rs=series[key],ref=rs.find(r=>r.year===selected.last),excluded=/korruption/i.test(catalog.questions[key].scb_label??catalog.questions[key].label);
   const classification=r=>{if(excluded||!r||!ref||r.year===ref.year||![r.v,r.u,ref.v,ref.u].every(Number.isFinite))return 'missing';return r.v-r.u>ref.v+ref.u+1e-9?'above':r.v+r.u<ref.v-ref.u-1e-9?'below':'overlap'};
   assert.deepEqual(points.slice(0,3),[['Senaste år',selected.last],['Första år',selected.first],['Föregående deltagandeår',selected.previous]].map(([role,year],i)=>{const r=rs.find(x=>x.year===year);return {role,year,c:i===0?'reference':classification(r),v:r?.v??null}}));
   assert.equal(await page.locator('#intervalSection h2').evaluate(h=>{const copy=h.cloneNode(true);copy.querySelectorAll('.panel-controls').forEach(n=>n.remove());return copy.textContent.trim()}),'Resultat och 95-procentiga konfidensintervall');
@@ -1354,7 +1354,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    assert.equal(await annual.locator('#cards .big').nth(i).textContent(),fmtAnnual(last.value)+(last.value==null?'':' %'));
  }
  const findings=JSON.parse(fs.readFileSync('site-data/lulea-findings.json','utf8'));
- const eligible=q=>q&&!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.label);
+ const eligible=q=>q&&!['TAB5864','TAB5872'].includes(q.table)&&!/korruption/i.test(q.scb_label??q.label);
  let historic=findings;
  if(findings.years.map(String).join(',')!==reportYears.join(',')){
   const bundles=Object.fromEntries(reportYears.map(y=>[y,JSON.parse(fs.readFileSync('site-data/regions/2580/'+y+'.json','utf8'))]));

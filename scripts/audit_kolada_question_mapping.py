@@ -214,7 +214,7 @@ def match(cat, sample, candidates, kolada):
         got = []
         for kid, meta in candidates.items():
             n = evidence(sample[key], kolada.get(kid, {}))
-            s = semantic(q["label"], topic, meta)
+            s = semantic(q.get("scb_label", q["label"]), topic, meta)
             if not n["pairs"] and not s["title_overlap"] and not s["description_overlap"]:
                 continue
             got.append({"kolada_id": kid, "kolada_title": meta["title"], "numeric": n, "semantic": s,
@@ -230,7 +230,7 @@ def match(cat, sample, candidates, kolada):
         # numerically unique match is evidence, not an automatic approval.
         unique = strong_hits[0] if len(strong_hits)==1 else None
         status = "unique_numeric_candidate" if unique else "ambiguous_numeric" if strong_hits else "insufficient_numeric" if got else "no_candidate"
-        result.append({"scb_key": key, "scb_label": q["label"], "scb_topic": topic,
+        result.append({"scb_key": key, "scb_label": q.get("scb_label", q["label"]), "scb_topic": topic,
                        "scb_years": sorted(q["files"]), "scb_sample_coverage": len(sample[key]),
                        "status": status, "review_required": True, "approved": False,
                        "candidate": unique, "strong_candidates": strong_hits,

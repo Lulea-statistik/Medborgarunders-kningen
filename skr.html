@@ -365,7 +365,7 @@ function buildExtra(cubes,years,p){
   if(!byRegion.has(z.r))byRegion.set(z.r,[]);
   byRegion.get(z.r).push(z);
   const old=all.get(z.r+'|'+(Number(z.year)-1));
-  if(old&&!/korruption/i.test(cat.questions[p.question].label))annual.push({...z,x:z.v,y:z.v-old.v,previous:old.v});
+  if(old&&!/korruption/i.test(cat.questions[p.question].scb_label??cat.questions[p.question].label))annual.push({...z,x:z.v,y:z.v-old.v,previous:old.v});
   const pop=populationData?.years?.[z.year]?.[z.r];
   if(Number.isFinite(pop)&&pop>0)population.push({...z,x:pop,y:z.v});
  }
@@ -376,7 +376,7 @@ function buildExtra(cubes,years,p){
   const ref=p.reference==='mean'?avg(values):(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
   peer.push({...z,x:z.v,y:z.v-ref,ref,n});
  }
- if(years.length>1&&!/korruption/i.test(cat.questions[p.question].label))for(const rows of byRegion.values()){
+ if(years.length>1&&!/korruption/i.test(cat.questions[p.question].scb_label??cat.questions[p.question].label))for(const rows of byRegion.values()){
   if(rows.length<3)continue;
   const xs=rows.map(z=>Number(z.year)),ys=rows.map(z=>z.v),mx=avg(xs),my=avg(ys);
   const den=xs.reduce((s,x)=>s+(x-mx)**2,0);
@@ -440,4 +440,4 @@ function run(){render().catch(e=>{$('status').textContent=e.message;$('scatter')
  for(const [g,label] of Object.entries(skr.groups)){const b=document.createElement('button');b.type='button';b.dataset.group=g;b.setAttribute('aria-pressed','true');const sw=document.createElement('i');sw.style.background=colors[g];b.append(sw,g+' '+label);b.onclick=()=>{hidden.has(g)?hidden.delete(g):hidden.add(g);plot()};$('legend').append(b)}
  $('theme').onchange=()=>{questions();run()};for(const k of ['region','year','question','reference','axisScale'])$(k).onchange=run;run();
 })().catch(e=>{$('status').textContent=e.message});
-</script><script src="shared-ui.js?v=64"></script></body></html>
+</script><script src="shared-ui.js?v=68"></script></body></html>

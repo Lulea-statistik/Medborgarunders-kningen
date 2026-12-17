@@ -15,6 +15,10 @@ on:
       - 'scripts/build-question-character.cjs'
       - '.github/workflows/publish-site.yml'
       - 'scripts/restore_data.sh'
+      - 'scripts/build_site.py'
+      - 'scripts/kolada_question_labels.py'
+      - 'scripts/test_kolada_question_labels.py'
+      - 'config/kolada-question-labels.json'
   push:
     branches: [main]
     paths:
@@ -30,6 +34,10 @@ on:
       - 'scripts/build-question-character.cjs'
       - '.github/workflows/publish-site.yml'
       - 'scripts/restore_data.sh'
+      - 'scripts/build_site.py'
+      - 'scripts/kolada_question_labels.py'
+      - 'scripts/test_kolada_question_labels.py'
+      - 'config/kolada-question-labels.json'
 permissions:
   contents: read
   actions: read
@@ -77,6 +85,7 @@ jobs:
           tar -xf bootstrap-pages/artifact.tar -C bootstrap-pages
           cp bootstrap-pages/site-data/population.json data/population-cache.json
       - run: |
+          python scripts/test_kolada_question_labels.py
           python scripts/validate.py --offline
           python scripts/build_site.py
           python scripts/statistics_audit.py

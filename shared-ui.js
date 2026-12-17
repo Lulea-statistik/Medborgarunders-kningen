@@ -107,3 +107,5 @@ document.addEventListener('click',e=>{if(document.fullscreenElement&&e.target===
  document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const p of panels)if(p.section.classList.contains('panel-focus-fallback')){p.exitFallback();p.sync()}});
  document.documentElement.dataset.panelControlsVersion='64';
 })();
+
+(()=>{const main=document.querySelector('main');if(!main)return;const note=document.createElement('p');note.className='muted';note.style.fontSize='.85rem';note.id='questionLabelSource';note.textContent='Resultat: SCB. Frågebenämningar: Kolada där en verifierad motsvarighet finns, annars SCB.';main.prepend(note)})();

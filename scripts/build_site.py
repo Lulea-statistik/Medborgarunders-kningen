@@ -1,6 +1,7 @@
 import json, math, collections, shutil, re
 from pathlib import Path
 from download import codes, at
+from kolada_question_labels import apply_question_labels
 
 def load(p): return json.loads(p.read_text(encoding="utf-8"))
 def write(p,x):
@@ -20,6 +21,7 @@ def main():
     assert all(tables.values()) and len(set(tables.values()))==len(tables)
     assert tables['TAB4470']=='Skola och omsorg'
     catalog={"tables":tables,"table_source_titles":source_titles,"questions":{},"regions":{},"backgrounds":{},"measures":{},"years":sorted(set(e["year"] for e in manifest))}
+    labels_by_key=collections.defaultdict(set)
     summary=collections.defaultdict(list)
     audit=collections.defaultdict(collections.Counter)
     for e in manifest:
@@ -29,7 +31,9 @@ def main():
         for d,k in (("Region","regions"),("MedBakgrund","backgrounds"),("ContentsCode","measures")):
             catalog[k].update(ds["dimension"][d]["category"]["label"])
         key=e["table"]+":"+e["question"]
-        catalog["questions"].setdefault(key,{"table":e["table"],"label":ds["dimension"][q]["category"]["label"][e["question"]]})
+        scb_label=ds["dimension"][q]["category"]["label"][e["question"]]
+        labels_by_key[key].add(scb_label)
+        catalog["questions"].setdefault(key,{"table":e["table"],"label":scb_label})
         # Canonical region x background x measure layout; preserve original null and status.
         strides={d:math.prod(sizes[i+1:]) for i,d in enumerate(dims)}
         values=ds["value"]; status=ds.get("status",{})
@@ -107,6 +111,7 @@ def main():
     catalog["population_available"]=True
     catalog["summary_available"]=True
     catalog["region_bundles"]=True
+    apply_question_labels(catalog, labels_by_key=labels_by_key)
     write(out/"catalog.json",catalog)
     write(out/"result-audit.json",audit)
     print("Gemensamt resultat:",dict(sum((collections.Counter(x) for x in audit.values()),collections.Counter())))
