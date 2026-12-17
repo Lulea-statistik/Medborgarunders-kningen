@@ -1,6 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {verifyKoladaNames}=require('./kolada-label-browser-check.cjs');
 const pages=['index.html','ranking.html','trends.html','background.html','gender.html','age.html','income.html','locality.html','summary.html','skr.html'];
 (async()=>{
  const browser=await chromium.launch({headless:true});
@@ -30,6 +31,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
    }
    assert.equal(await page.locator(name==='trends.html'?'#to':'#year').inputValue(),defaultYear,name+' default year');
    await snapshot('initial');
+   await verifyKoladaNames(page,catalog,name);
    assert.equal(await page.locator('html').getAttribute('data-table-sort-version'),'44');
    assert.equal(await page.locator('html').getAttribute('data-panel-controls-version'),'64');
    assert.equal(await page.locator('main > section > h2').count(),await page.locator('main > section > h2 .panel-controls').count());
@@ -691,6 +693,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  assert.equal(question.long,35);assert.equal(question.previous,15);assert.equal(question.calendarDiff,null);assert.equal(question.intervals.long,'above');assert.equal(strict.previous,null);assert.equal(timeCore.compare(fixture,['2021','2025'],'question',true).long,null);
  await page.goto('http://127.0.0.1:8000/time.html');
  await page.waitForFunction(()=>document.querySelectorAll('#rows tr').length>0&&document.querySelector('#status').textContent.includes('jämförbara frågor'),{},{timeout:180000});
+ await verifyKoladaNames(page,catalog,'time.html');
  assert.equal(await page.locator('#year').inputValue(),defaultYear);assert.equal(await page.locator('#region').inputValue(),'2580');
  assert.deepEqual(await page.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html','time.html'].sort());
  assert.equal(await page.locator('header nav a[aria-current="page"]').getAttribute('href'),'time.html');
@@ -890,6 +893,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  }
  await sim.goto('http://127.0.0.1:8000/similarity.html');
  await sim.waitForFunction(y=>document.querySelector('#year')?.value===y&&document.querySelector('#status')?.textContent.includes('uppfyller täckningskravet'),defaultYear,{timeout:180000});
+ await verifyKoladaNames(sim,catalog,'similarity.html');
  assert.equal(await sim.locator('#year').inputValue(),defaultYear);assert.equal(await sim.locator('#themeCorrYear').inputValue(),defaultYear);
  await sim.locator('#year').selectOption(latest);
  const forceDefault=await sim.locator('#themeAttraction').inputValue();assert.equal(forceDefault,'median');assert.equal(await sim.locator('#themeWeightMode').inputValue(),'V1');
@@ -1313,6 +1317,7 @@ const pages=['index.html','ranking.html','trends.html','background.html','gender
  annual.on('response',r=>{if(r.status()>=400&&r.url().includes('site-data/'))annualErrors.push(r.url())});
  await annual.goto('http://127.0.0.1:8000/report.html?from=2021&year=2099');
  await annual.waitForFunction(()=>document.querySelectorAll('#cards .tile').length===7&&document.querySelectorAll('#peers .peer-row').length>1,{},{timeout:180000});
+ await verifyKoladaNames(annual,catalog,'report.html');
  assert.equal(await annual.locator('#region').inputValue(),'2580');
  assert.deepEqual(await annual.locator('header nav a[href$=".html"]').evaluateAll(a=>a.map(x=>x.getAttribute('href')).sort()),[...pages,'report.html','similarity.html','time.html'].sort());
  assert.equal(await annual.locator('header nav a[aria-current="page"]').getAttribute('href'),'report.html');
