@@ -1,0 +1,35 @@
+name: Audit SCB and Kolada question mapping
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/audit_kolada_question_mapping.py'
+      - 'scripts/test_kolada_question_mapping.py'
+      - 'docs/kolada-question-mapping.md'
+      - '.github/workflows/audit-kolada-question-mapping.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_kolada_question_mapping.py
+      - name: Restore last validated SCB site-data archive
+        run: |
+          mkdir -p audit/kolada-mapping
+          bash scripts/restore_data.sh site | tee audit/kolada-mapping/scb-archive.txt
+      - name: Map all questions with Kolada API and SCB values
+        run: python scripts/audit_kolada_question_mapping.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kolada-question-mapping
+          path: audit/kolada-mapping/
